@@ -90,3 +90,20 @@ details[open] summary:after{content:"−";background:var(--pop)}details p{font-s
 .incoming strong{margin-top:8px}
 
 .nowrap{display:inline}@media (min-width:760px){.nowrap{white-space:nowrap}}
+/* guide */
+.docs .prose .eyebrow{margin-bottom:18px}.prose .lead{font-size:19px;line-height:1.6;color:var(--muted);margin-bottom:28px}
+.prose h2{scroll-margin-top:24px}.prose ol{padding-left:22px;margin:0 0 16px}.prose ol li::marker{color:var(--pop-ink);font-weight:600}
+.doc-nav a[aria-current]{font-weight:600;color:var(--accent)}
+.doc-toc{display:flex;flex-direction:column;gap:9px;margin:-4px 0 4px;padding-left:14px;border-left:2px solid var(--pop-soft);font-size:14px}.doc-toc a{color:var(--muted)}
+.doc-nav-rule{display:block;width:100%;border-top:1px solid var(--line);margin-block:6px}
+.doc-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:8px 0 12px}
+.doc-cards a{display:block;background:var(--pop-soft);border-radius:var(--radius);padding:20px;text-decoration:none;color:var(--ink);transition:transform .15s}
+.doc-cards a:hover{transform:translateY(-2px)}.doc-cards strong{display:block;font-weight:600;margin-bottom:6px;color:var(--pop-ink)}.doc-cards span{display:block;font-size:15px;line-height:1.5;color:var(--muted)}
+.sms{display:flex;flex-direction:column;gap:8px;max-width:440px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;margin:20px 0 24px}
+.sms .bubble{margin:0}.sms .incoming strong{color:var(--ink)}
+.prose table{width:100%;border-collapse:collapse;margin:8px 0 24px;font-size:16px}
+.prose th,.prose td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}
+.prose th{font-size:14px;font-weight:600;color:var(--ink)}.prose td{color:#4b5360}.prose td:first-child{font-weight:600;color:var(--ink);white-space:nowrap;padding-right:24px}
+.prose .card.alert p{color:#5c1410}
+@media(max-width:760px){.doc-cards{grid-template-columns:1fr}.doc-toc{display:none}.prose td:first-child{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.doc-cards a{transition:none}.doc-cards a:hover{transform:none}}
