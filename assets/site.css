@@ -26,3 +26,9 @@
 .prose .card.alert{background:#fdeceb}
 @media(max-width:720px){.emergency{padding:22px;font-size:16px}.prose p,.prose li{font-size:16px}.emergency strong{font-size:22px}}
 .section-heading{max-width:none}.section-heading p{max-width:600px}.chat-label{font-size:13px;letter-spacing:0}
+
+/* House logo */
+.logo svg.logo-art,.footer .logo svg.logo-art{width:auto;height:40px}
+.footer .logo svg.logo-art{height:34px}
+.avatar svg{width:24px;height:24px}
+@media(max-width:720px){.logo svg.logo-art{height:35px}}
