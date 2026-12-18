@@ -194,36 +194,38 @@ textarea.input{resize:vertical;min-height:68px}
 @media (min-width:900px){
   .desk-only{display:revert}
   .phone-only{display:none!important}
-  .bar{gap:28px;padding:0 32px}
+  /* a wide window: everything sits in one 1360px column in the middle; the page itself scrolls */
+  .bar{gap:28px;padding:0 max(32px,calc((100% - 1360px) / 2 + 32px))}
   .logo svg{height:22px}
   #menu{gap:24px}
   #menu a{height:56px}
   .avatar{max-width:160px}
-  #main.split{flex:none;min-height:0;flex-direction:row;height:calc(100vh - 57px);height:calc(100dvh - 57px)}
-  .split>.pane-list{width:400px;flex-shrink:0;border-right:1px solid var(--line);overflow-y:auto}
+  #main.split{flex-direction:row;align-items:stretch;max-width:1360px;margin:0 auto;padding-left:12px}
+  .split>.pane-list{width:400px;flex-shrink:0;border-right:1px solid var(--line);overflow-y:auto;position:sticky;top:57px;
+    align-self:flex-start;height:calc(100vh - 57px);height:calc(100dvh - 57px)}
   .split>.pane-list .page{padding:24px 20px 32px;gap:20px}
   .split>.pane-list .filters{margin:-14px 0 -12px}
   .split>.pane-list .row{padding:12px}
   .split>.pane-list .row[aria-current=true]{background:var(--soft)}
   .split>.pane-list .row:hover{background:var(--soft)}
   .split>.pane-list .done-toggle{padding:0 12px}
-  .split>.pane-content{flex:1;min-width:0;overflow-y:auto;display:flex;flex-direction:column}
-  #main:not(.split)>.page{width:100%;max-width:808px;padding:32px 32px 48px}
-  .case{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:48px;align-items:start;padding:32px 48px 48px;
-    max-width:1200px}
+  .split>.pane-content{flex:1;min-width:0;display:flex;flex-direction:column}
+  #main:not(.split){width:100%;max-width:1360px;margin:0 auto}
+  #main:not(.split)>.page{width:100%;padding:32px 32px 48px}
+  .case{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:48px;align-items:start;padding:32px 32px 48px 48px}
   .case>.col{display:flex;flex-direction:column;gap:24px;min-width:0}
   .case h1{font-size:28px;letter-spacing:-.04em;line-height:1.1}
   .case .bubble{max-width:420px}
   .case section.ruled p{line-height:1.55}
-  .side{display:flex;flex-direction:column;gap:12px;position:sticky;top:0}
+  .side{display:flex;flex-direction:column;gap:12px;position:sticky;top:89px}
   .side .form{gap:12px}
   .side .bubble{font-size:14px}
   .side .primary{min-height:44px}
   .actions{display:none}
-  .props{display:flex;flex-direction:column;gap:24px;padding:32px 48px 48px;max-width:808px}
+  .props{display:flex;flex-direction:column;gap:24px;padding:32px 32px 48px 48px}
   .props h1{font-size:28px;letter-spacing:-.04em;line-height:1.1}
   .props .sections{gap:24px}
-  .dock{position:sticky;top:0;bottom:auto;gap:16px;padding-bottom:8px;margin-bottom:-8px}
+  .dock{position:sticky;top:57px;bottom:auto;padding-top:16px;margin-top:-16px;gap:16px;padding-bottom:8px;margin-bottom:-8px}
   .dock .notice{padding:0;order:1}
   .props .tell{padding:4px 0;border-top:0;border-bottom:1px solid var(--ink);gap:12px}
   .props .tell textarea{font-size:16px}
@@ -237,4 +239,6 @@ textarea.input{resize:vertical;min-height:68px}
   .sheet{border:1px solid var(--line);width:min(480px,92vw);padding:20px 24px 24px}
 }
 @media (max-width:899px){.side{display:none}}
+/* a narrow computer window: the change-status column goes under the case instead of squeezing it */
+@media (min-width:900px) and (max-width:1279px){.case{grid-template-columns:minmax(0,1fr)}.case .side{position:static;max-width:480px}}
 @media (max-width:400px){.bar{gap:14px;padding:0 16px}#menu{gap:14px}}
