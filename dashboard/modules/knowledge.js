@@ -1,135 +1,181 @@
-// Property info: each property's document, which Apollo answers tenants' questions from, one section at a time.
-// The API half is bot/dashboard/modules/knowledge.py in the apollo repo: it decides who may read and edit,
-// checks a document before it's saved, and keeps the version each save replaces.
+// Properties: what Apollo knows about each home, which it tells tenants who ask. The design's "tell Apollo, it sorts the
+// details" (Alex, 2026-12-17): a chat box for the landlord to add or remove details in their own words, which Apollo
+// sorts into the home's sections; and any detail can be changed or deleted by hand. Each change shows what was saved,
+// with Undo.
 //
-// Tenants are told every section that isn't staff only, word for word, as fact. So the editor says which
-// sections tenants see, and a save waits for its check, and for warnings to be accepted.
+// The API half is bot/dashboard/modules/knowledge.py in the apollo repo: who may read and edit, the warnings (a code
+// in a section tenants are told), the model that sorts, and the kept versions behind Undo.
 
-// Into the page, leaving out what's false or empty (h() does the same for a node's children).
-const show = (main, ...nodes) => main.replaceChildren(...nodes.flat().filter((n) => n != null && n !== false && n !== ""));
+const PROPERTY = "apollo.dashboard.knowledge.property";
 
-async function list(main, params, { api, h }) {
+async function list(main, params, { api }) {
   const { properties } = await api("GET", "/knowledge");
-  show(main, 
-    h("h1", {}, "Property info"),
-    h("p", { class: "lede" }, "What Apollo knows about each home, and tells tenants who ask."),
-    properties.length
-      ? h("div", { class: "cards" }, properties.map((p) => h("a", { class: "card card-link", href: `#/knowledge/${encodeURIComponent(p.id)}` },
-        h("h2", {}, p.name),
-        p.address && h("p", { class: "address" }, p.address),
-        h("p", { class: "count" }, p.has_doc
-          ? `${p.sections} for tenants · ${p.staff_sections} staff only`
-          : "No information yet"),
-        p.updated && h("p", { class: "hint" }, `Updated ${p.updated}`))))
-      : h("p", { class: "dash-note" }, "No properties yet."));
+  const saved = sessionStorage.getItem(PROPERTY);
+  const p = properties.find((x) => x.id === saved) || properties[0];
+  if (p) location.replace(`#/knowledge/${encodeURIComponent(p.id)}`);
+  else main.replaceChildren(Object.assign(document.createElement("p"), { className: "note", textContent: "No properties yet." }));
 }
 
 async function doc(main, { pid }, ctx) {
-  const { api, h } = ctx;
-  const d = await api("GET", `/knowledge/${encodeURIComponent(pid)}`);
-  const head = [h("p", { class: "dash-back" }, h("a", { href: "#/knowledge" }, "← Property info")), h("h1", {}, d.name),
-    d.address && h("p", { class: "lede" }, d.address)];
+  const { api, h, icon } = ctx;
+  const [{ properties }, d] = await Promise.all([api("GET", "/knowledge"), api("GET", `/knowledge/${encodeURIComponent(pid)}`)]);
+  if (ctx.stale()) return;
+  sessionStorage.setItem(PROPERTY, pid);
+  main.className = "wide";
 
-  if (!d.exists && !d.can_edit) {
-    return show(main, ...head, h("p", { class: "dash-note" }, "There's no information about this property yet."));
-  }
-  const view = () => show(main, ...head,
-    d.can_edit && h("p", {}, h("button", { type: "button", class: "button small", onclick: edit }, "Edit")),
-    h("div", { class: "sections" }, d.sections.map((s) => h("section", { class: `panel${s.staff_only ? " staff" : ""}` },
-      h("h2", {}, s.heading, s.staff_only && h("span", { class: "chip" }, "Staff only")),
-      h("p", { class: "words" }, s.text)))),
-    history());
-  const history = () => d.history.length ? h("p", { class: "hint" },
-    `${d.history.length} earlier version${d.history.length === 1 ? " is" : "s are"} kept. Last change: `
-    + `${new Date(d.history[0].replaced_at * 1000).toLocaleString()}${d.history[0].by ? ` by ${d.history[0].by}` : ""}.`) : null;
+  let editing = null;     // [section, fact] being edited, or [section, null] for a new one
+  let banner = null;      // {text, undo?, kind?, warnings?, retry?}
+  let fresh = null;       // [section, fact] just added or changed, to show where it went
+  let busy = false;
 
-  // ---- editing
+  const chips = properties.length > 1 && h("div", { class: "filters", role: "group", "aria-label": "Property" },
+    properties.map((p) => h("button", { type: "button", class: "pick", "aria-pressed": String(p.id === pid),
+      onclick: () => { if (p.id !== pid) location.hash = `#/knowledge/${encodeURIComponent(p.id)}`; } }, p.name)));
+  const head = h("div", { class: "prop-head" }, chips, h("h1", {}, d.name));
+  const body = h("div", { class: "sections" });
+  const notice = h("div", { class: "notice", "aria-live": "polite" });   // what was saved, with Undo: just above the box
 
-  function edit() {
-    const sections = d.sections.length ? d.sections.map((s) => ({ ...s })) : [
-      { heading: "Overview", text: "", staff_only: false },
-      { heading: "Emergencies and shutoffs", text: "", staff_only: false },
-      { heading: "Trash, recycling and compost", text: "", staff_only: false }];
-    const box = h("div", { class: "sections" });
-    const result = h("div", { class: "preview", hidden: true });
-    const error = h("p", { class: "dash-error", role: "alert" });
-    const name = h("input", { id: "doc-name", value: d.exists ? d.name : "", maxlength: 160 });
-    const address = h("input", { id: "doc-address", value: d.address, maxlength: 160 });
-    const save = h("button", { type: "button", class: "button small" }, "Check");
-    let checked = null;
-
-    const dirty = () => { checked = null; result.hidden = true; save.textContent = "Check"; };
-
-    function draw() {
-      box.replaceChildren(...sections.map((s, i) => {
-        const heading = h("input", { class: "heading-input", value: s.heading, maxlength: 120, "aria-label": `Section ${i + 1} heading` });
-        const text = h("textarea", { rows: Math.min(14, Math.max(4, s.text.split("\n").length + 1)), "aria-label": `Section ${i + 1} text` });
-        text.value = s.text;
-        const staff = h("input", { type: "checkbox", id: `staff-${i}`, checked: s.staff_only });
-        heading.addEventListener("input", () => { s.heading = heading.value; dirty(); });
-        text.addEventListener("input", () => { s.text = text.value; dirty(); });
-        staff.addEventListener("change", () => { s.staff_only = staff.checked; dirty(); draw(); });
-        const move = (to) => { sections.splice(to, 0, ...sections.splice(i, 1)); dirty(); draw(); };
-        return h("section", { class: `panel form${s.staff_only ? " staff" : ""}` },
-          heading, text,
-          h("div", { class: "section-tools" },
-            h("label", { class: "check", for: `staff-${i}` }, staff, "Staff only (tenants never see it)"),
-            i > 0 && h("button", { type: "button", class: "link", onclick: () => move(i - 1) }, "Move up"),
-            i < sections.length - 1 && h("button", { type: "button", class: "link", onclick: () => move(i + 1) }, "Move down"),
-            h("button", { type: "button", class: "link danger", onclick: () => { sections.splice(i, 1); dirty(); draw(); } }, "Remove")));
-      }));
-    }
-
-    save.addEventListener("click", async () => {
-      error.textContent = "";
-      save.disabled = true;
-      try {
-        if (!checked) {
-          checked = await api("POST", `/knowledge/${encodeURIComponent(pid)}/check`, { sections });
-          const accept = h("input", { type: "checkbox", id: "accept" });
-          result.replaceChildren(
-            checked.errors.length
-              ? h("div", {}, h("p", { class: "dash-error" }, "Fix these first:"), h("ul", {}, checked.errors.map((e) => h("li", {}, e))))
-              : h("p", { class: "dash-ok" }, "Ready to save."),
-            checked.warnings.length > 0 && h("div", { class: "warn" }, h("p", {}, "Have a second look:"),
-              h("ul", {}, checked.warnings.map((w) => h("li", {}, w))),
-              h("label", { class: "check", for: "accept" }, accept, "I've read these. Save anyway.")),
-            !checked.errors.length && h("p", { class: "hint" },
-              `Tenants can be told: ${checked.tenants_see.join(", ") || "nothing"}. Staff only: ${checked.staff_only.join(", ") || "nothing"}.`));
-          result.hidden = false;
-          if (checked.errors.length) checked = null;
-          else save.textContent = "Save";
-        } else {
-          const accept = result.querySelector("#accept");
-          const out = await api("POST", `/knowledge/${encodeURIComponent(pid)}`, {
-            sections, version: d.version, accept_warnings: accept ? accept.checked : false,
-            ...(d.exists ? {} : { name: name.value, address: address.value }) });
-          Object.assign(d, { sections: out.sections, version: out.version, exists: true });
-          doc(main, { pid }, ctx);
-        }
-      } catch (e) {
-        if (e.message !== "signed out") error.textContent = e.message;
-      } finally {
-        save.disabled = false;
-      }
-    });
-
+  // After a save: the new version, and what to say.
+  function saved(out) {
+    d.sections = out.sections;
+    d.version = out.version;
+    editing = null;
+    banner = { text: out.said || "Saved.", undo: out.undo || "" };
     draw();
-    show(main, ...head,
-      h("p", { class: "hint" }, "Write each section so it stands alone: Apollo may read one section with nothing around it. "
-        + "Never guess: write \"Unknown: ask staff\". No door, gate or lockbox codes or Wi-Fi passwords in sections tenants see."),
-      !d.exists && h("section", { class: "panel form" },
-        h("label", { for: "doc-name" }, "Name"), name, h("label", { for: "doc-address" }, "Address"), address),
-      box,
-      h("p", {}, h("button", { type: "button", class: "link", onclick: () => {
-        sections.push({ heading: "", text: "", staff_only: false }); dirty(); draw(); } }, "+ Add a section")),
-      result, h("div", { class: "form-end" }, save,
-        h("button", { type: "button", class: "link", onclick: () => (d.exists ? view() : doc(main, { pid }, ctx)) }, "Cancel")),
-      error);
   }
 
-  if (!d.exists) return edit();
-  view();
+  function failed(e, retry) {
+    if (e.message === "signed out") return;
+    if (e.status === 409 && e.data?.warnings) {
+      // With Tell Apollo, the warnings come with what Apollo proposed, so "Save anyway" saves that, not a new guess.
+      banner = { kind: "warn", text: "Have a second look before it's saved:", warnings: e.data.warnings, retry,
+        proposal: e.data.proposal || null };
+    } else {
+      banner = { kind: "bad", text: e.message };
+    }
+    draw();
+  }
+
+  async function run(call, retry) {
+    if (busy) return;
+    busy = true;
+    try {
+      saved(await call());
+      return true;
+    } catch (e) {
+      failed(e, retry);
+      return false;
+    } finally {
+      busy = false;
+    }
+  }
+
+  const changeFact = (si, fi, text, accept = false) => run(
+    () => api("POST", `/knowledge/${encodeURIComponent(pid)}/fact`,
+      { version: d.version, section: si, fact: fi, text, accept_warnings: accept }),
+    () => changeFact(si, fi, text, true));
+
+  function bannerNode() {
+    if (!banner) return null;
+    if (banner.kind === "warn") {
+      return h("div", { class: "banner warn", role: "alert" }, h("p", {}, banner.text),
+        h("ul", {}, banner.warnings.map((w) => h("li", {}, w))),
+        h("div", { class: "row" },
+          h("button", { type: "button", onclick: () => banner.retry() }, "Save anyway"),
+          h("button", { type: "button", onclick: () => { banner = null; draw(); } }, "Cancel")));
+    }
+    return h("div", { class: `banner${banner.kind === "bad" ? " bad" : ""}`, role: banner.kind === "bad" ? "alert" : "status" },
+      h("p", {}, banner.text),
+      banner.undo && h("button", { type: "button", onclick: () => run(() => api("POST",
+        `/knowledge/${encodeURIComponent(pid)}/undo`, { version: d.version, file: banner.undo })) }, "Undo"),
+      !banner.undo && banner.kind !== "wait" && h("button", { type: "button", "aria-label": "Dismiss", onclick: () => { banner = null; draw(); } }, "OK"));
+  }
+
+  function factEditor(si, fi, text) {
+    const box = h("textarea", { class: "input", rows: 3, "aria-label": fi === null ? "New detail" : "Edit this detail",
+      maxlength: 600 });
+    box.value = text;
+    const node = h("div", { class: "editing" }, box,
+      h("div", { class: "row" },
+        h("button", { type: "button", class: "primary small-btn", onclick: () => changeFact(si, fi, box.value) },
+          fi === null ? "Add" : "Save"),
+        h("button", { type: "button", class: "secondary small-btn", onclick: () => { editing = null; draw(); } }, "Cancel"),
+        fi !== null && h("button", { type: "button", class: "link danger", onclick: () => changeFact(si, fi, "") }, "Delete")));
+    queueMicrotask(() => { box.focus(); box.setSelectionRange(box.value.length, box.value.length); });
+    return node;
+  }
+
+  function draw() {
+    const can = d.can_edit;
+    const sections = d.sections.map((s, si) => h("section", { class: "sec" },
+      h("h2", {}, s.heading, s.staff_only && h("span", { class: "chip small quiet" }, "Staff only")),
+      s.facts.map((text, fi) => {
+        const here = editing && editing[0] === si && editing[1] === fi;
+        const isFresh = fresh && fresh[0] === si && fresh[1] === fi;
+        return h("div", { class: `fact${isFresh ? " fresh" : ""}` }, here ? factEditor(si, fi, text)
+          : can ? h("button", { type: "button", "aria-label": `Edit: ${text}`, onclick: () => { editing = [si, fi]; draw(); } },
+            h("span", {}, text), icon("pencil"))
+          : h("p", {}, text));
+      }),
+      can && (editing && editing[0] === si && editing[1] === null
+        ? h("div", { class: "fact" }, factEditor(si, null, ""))
+        : h("button", { type: "button", class: "link add-fact", onclick: () => { editing = [si, null]; draw(); } },
+          "+ Add a detail"))));
+    notice.replaceChildren(...[bannerNode()].filter(Boolean));
+    body.replaceChildren(...[...sections,
+      !d.exists && h("p", { class: "note" }, "There's no information about this home yet. Ask Apollo's admin to start it.")]
+      .filter(Boolean));
+  }
+
+  // Tell Apollo: the landlord's words, sorted into the right section by Apollo.
+  const say = h("textarea", { id: "tell", rows: 1, maxlength: 800, placeholder: "Tell Apollo what to add or remove" });
+  const send = h("button", { type: "submit", class: "send", "aria-label": "Send to Apollo" }, icon("send"));
+  const grow = () => { say.style.height = "auto"; say.style.height = `${Math.min(say.scrollHeight + 2, 120)}px`; };
+  say.addEventListener("input", grow);
+  say.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); composer.requestSubmit(); }
+  });
+
+  async function tell(text, proposal = null) {
+    send.disabled = true;
+    say.disabled = true;
+    const before = d.sections.map((s) => s.facts.join("\n"));
+    banner = { kind: "wait", text: "Apollo is sorting it…" };
+    draw();
+    const ok = await run(() => api("POST", `/knowledge/${encodeURIComponent(pid)}/tell`,
+      { version: d.version, text, ...(proposal ? { proposal, accept_warnings: true } : {}) }),
+    () => tell(text, banner?.proposal));
+    send.disabled = false;
+    say.disabled = false;
+    if (ok) {
+      say.value = "";
+      grow();
+      fresh = findChange(before, d.sections);
+      draw();
+      document.querySelector(".fact.fresh")?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    say.focus();
+  }
+  const composer = d.can_edit && d.exists && h("form", { class: "composer", onsubmit: (e) => {
+    e.preventDefault();
+    const text = say.value.trim();
+    if (text && !busy) tell(text);
+  } }, h("label", { class: "vh", for: "tell" }, "Tell Apollo about this home"), say, send);
+
+  draw();
+  main.replaceChildren(...[head, body, h("div", { class: "dock" }, notice, composer || null)].filter(Boolean));
+  window.scrollTo(0, 0);
+}
+
+// Where a change landed: the first fact that's new or different.
+function findChange(before, sections) {
+  for (let si = 0; si < sections.length; si++) {
+    const was = (before[si] || "").split("\n");
+    for (let fi = 0; fi < sections[si].facts.length; fi++) {
+      if (!was.includes(sections[si].facts[fi])) return [si, fi];
+    }
+  }
+  return null;
 }
 
 export default {
