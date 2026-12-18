@@ -162,9 +162,9 @@ def shape() -> list[str]:
             bad.append(f"shape: docs/{name}.html is missing")
             continue
         t = p.read_text()
-        m = re.search(r'<article class="prose">\s*<span class="eyebrow">Apollo guide</span>\s*<h1>[^<]+</h1>\s*<p class="lead">', t)
+        m = re.search(r'<article class="prose">\s*<h1>[^<]+</h1>\s*<p class="lead">', t)
         if not m:
-            bad.append(f"shape: docs/{name}.html doesn't open with the eyebrow, h1 and lead")
+            bad.append(f"shape: docs/{name}.html doesn't open with the h1 and lead (no label above it: #20)")
         sb = _Sidebar()
         sb.feed(t)
         if sb.hrefs != SIDEBAR:
