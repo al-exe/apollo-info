@@ -144,6 +144,7 @@ textarea.input{resize:vertical;min-height:68px}
 .form .bubble{margin-top:4px}
 .form .primary{margin-top:4px}
 .form .buttons{display:flex;gap:16px;align-items:center}
+.form .buttons .delete-sec{margin-left:auto}
 .done-msg{font-weight:600}
 
 /* change status: a list of statuses, one picked */

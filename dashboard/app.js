@@ -282,7 +282,7 @@ async function start(who) {
   document.body.classList.remove("signed-out");
   for (const m of who.modules) {
     if (!/^[a-z_]+$/.test(m.id) || loaded.has(m.id)) continue;
-    loaded.set(m.id, (await import(`./modules/${m.id}.js?v=6`)).default);
+    loaded.set(m.id, (await import(`./modules/${m.id}.js?v=7`)).default);
   }
   menu.replaceChildren(...who.modules.filter((m) => loaded.has(m.id)).map((m) =>
     h("a", { href: `#/${Object.keys(loaded.get(m.id).routes)[0]}`, "data-module": m.id }, m.label,
