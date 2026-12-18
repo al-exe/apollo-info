@@ -117,7 +117,7 @@ async function start(who) {
   me = who;
   for (const m of who.modules) {
     if (!/^[a-z_]+$/.test(m.id) || loaded.has(m.id)) continue;
-    loaded.set(m.id, (await import(`./modules/${m.id}.js?v=1`)).default);
+    loaded.set(m.id, (await import(`./modules/${m.id}.js?v=2`)).default);
   }
   menu.replaceChildren(
     ...who.modules.filter((m) => loaded.has(m.id)).map((m) =>
@@ -146,7 +146,10 @@ async function route() {
     for (const [pattern, render] of Object.entries(mod.routes)) {
       const params = match(pattern, path);
       if (!params) continue;
-      for (const a of menu.querySelectorAll("a")) a.toggleAttribute("aria-current", a.dataset.module === id);
+      for (const a of menu.querySelectorAll("a")) {
+        if (a.dataset.module === id) a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+      }
       show(h("p", { class: "dash-loading" }, "Loading…"));
       try {
         await render(main, params, { api, h, me });
