@@ -54,7 +54,7 @@ async function doc(main, { pid }, ctx) {
     if (e.status === 409 && e.data?.confirm) {
       // Apollo changes or takes out words only after the landlord has seen exactly which, and said yes.
       banner = { kind: "confirm", text: e.data.confirm.question, parts: e.data.confirm.parts, retry,
-        proposal: e.data.proposal };
+        proposal: e.data.proposal, del: e.data.confirm.delete === true };
     } else if (e.status === 409 && e.data?.warnings) {
       // With Tell Apollo, the warnings come with what Apollo proposed, so "Save anyway" saves that, not a new guess.
       banner = { kind: "warn", text: "Have a second look before it's saved:", warnings: e.data.warnings, retry,
@@ -83,6 +83,10 @@ async function doc(main, { pid }, ctx) {
     () => api("POST", `/knowledge/${encodeURIComponent(pid)}/section`,
       { version: d.version, section: si, text, accept_warnings: accept }),
     () => changeSection(si, text, true));
+  // Deleting a whole section shows what goes first, and happens only on "Yes, delete" (Alex, 2026-12-17).
+  const deleteSection = (si, confirmed = false) => run(
+    () => api("POST", `/knowledge/${encodeURIComponent(pid)}/section`, { version: d.version, section: si, delete: true, confirmed }),
+    () => deleteSection(si, true));
 
   const undo = () => { fresh = null; run(() => api("POST", `/knowledge/${encodeURIComponent(pid)}/undo`, { version: d.version })); };
   const undoButton = () => d.can_edit && d.last_edit && h("button", { type: "button", class: "link", onclick: undo }, "Undo last edit");
@@ -108,7 +112,7 @@ async function doc(main, { pid }, ctx) {
           c.now ? h("p", { class: "now" }, h("span", { class: "vh" }, "Will say: "), c.now)
             : h("p", { class: "now gone" }, "Taken out")))),
         h("div", { class: "buttons" },
-          h("button", { type: "button", class: "primary small", onclick: () => banner.retry() }, "Yes, save"),
+          h("button", { type: "button", class: "primary small", onclick: () => banner.retry() }, banner.del ? "Yes, delete" : "Yes, save"),
           h("button", { type: "button", class: "link", onclick: () => { banner = null; draw(); } }, "Cancel")));
     }
     if (banner.kind === "warn") {
@@ -134,7 +138,9 @@ async function doc(main, { pid }, ctx) {
         s.staff_only ? ", except this section: it's staff only." : "."),
       h("div", { class: "buttons" },
         h("button", { type: "button", class: "primary small", onclick: () => changeSection(si, box.value) }, "Save"),
-        h("button", { type: "button", class: "link", onclick: () => { editing = null; draw(); } }, "Cancel"))));
+        h("button", { type: "button", class: "link", onclick: () => { editing = null; draw(); } }, "Cancel"),
+        d.sections.length > 1 && h("button", { type: "button", class: "link quiet delete-sec", onclick: () => deleteSection(si) },
+          "Delete section"))));
     queueMicrotask(() => { fit(); box.focus(); box.setSelectionRange(box.value.length, box.value.length); });
     return node;
   }
