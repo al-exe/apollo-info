@@ -106,7 +106,6 @@ def _bubbles(block: str) -> list[str]:
     out = []
     for inner in re.findall(r'<div class="bubble[^"]*">(.*?)</div>', block, re.S):
         s = re.sub(r"<br\s*/?>", "\n", inner)
-        s = re.sub(r"<strong>", "\n\n", s, count=1) if "<strong>Reply" in s else s
         out.append(html.unescape(re.sub(r"<[^>]+>", "", s)).strip())
     return out
 
