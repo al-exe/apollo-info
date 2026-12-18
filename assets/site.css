@@ -136,3 +136,4 @@ details[open] summary:after{content:"−";background:var(--pop)}details p{font-s
 @media(max-width:760px){.conversation.playing .chat-body{height:400px}.spotlight,.spotlight.flip{grid-template-columns:1fr;gap:20px;margin-top:40px}.spotlight.flip .spot-video{order:0}.spot-video{padding:8px;border-radius:18px}.spot-video video{border-radius:12px}}
 @media(prefers-reduced-motion:reduce){.conversation.playing .bubble,.typing i{animation:none}.chat-body.fade{transition:none}}
 .interior-intro .lede{margin-top:22px}
+.hero h1 .brand{color:var(--accent)}
