@@ -228,12 +228,35 @@ def overflow(base: str) -> list[str]:
     return bad
 
 
+# Things the guide must not show or promise. Each line: (page glob, text that must not appear, why).
+NOT_SHOWN = [
+    ("*.html", "code sent to their email", "emailed-code sign-in is off in production; say so where it's described"),
+    ("docs/*.html", "I'll check if anyone else has asked", "Apollo doesn't do this; don't show it as normal"),
+]
+# Things that must appear: (page, text).
+MUST_SAY = [
+    ("docs/dashboard.html", "once the sign-in page offers it"),
+]
+
+
+def promises() -> list[str]:
+    bad = []
+    for pattern, text, why in NOT_SHOWN:
+        for p in sorted(ROOT.glob(pattern)):
+            if plain(text) in plain(p.read_text()):
+                bad.append(f"promises: {rel(p)} says {text!r}: {why}")
+    for page, text in MUST_SAY:
+        if plain(text) not in plain(article_text((ROOT / page).read_text(), examples=True)):
+            bad.append(f"promises: {page} no longer says {text!r}")
+    return bad
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--recordings", type=Path, default=DEFAULT_RECORDINGS)
     ap.add_argument("--overflow", metavar="URL_BASE")
     args = ap.parse_args()
-    bad = links() + anchors() + verbatim(args.recordings) + facts() + shape()
+    bad = links() + anchors() + verbatim(args.recordings) + facts() + shape() + promises()
     if args.overflow:
         bad += overflow(args.overflow)
     for b in bad:
