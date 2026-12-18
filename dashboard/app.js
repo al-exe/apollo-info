@@ -1,11 +1,11 @@
 // The dashboard's shell: sign-in, the top bar (menu, light or dark, who's signed in), and loading each module the
-// person may see. Plan: agent-hub/apollo/dashboard-mvp-plan-2026-12-17.md. Look: the "Apollo dashboard: cases view"
-// design (Alex, 2026-12-17). The API half is bot/dashboard/ in the apollo repo.
+// person may see. Plan: agent-hub/apollo/dashboard-mvp-plan-2026-12-17.md. Look: the "Line B" design (Alex,
+// 2026-12-18; generators in apollo-canvas/gen/line.py and final.py). The API half is bot/dashboard/ in the apollo repo.
 //
 // A module is one file in modules/, named by its id, exporting:
 //   export default { id, routes: { "<pattern>": async (main, params, ctx) => {...} }, badge?: async (ctx) => n }
 // Patterns are paths after "#/", with {names}, e.g. "cases" or "requests/{case_id}". The first route is the module's
-// menu entry, and its label comes from the API. A badge is a red count beside it. The API decides what anyone may see;
+// menu entry, and its label comes from the API. A badge is a grey count beside it. The API decides what anyone may see;
 // nothing here is a security check. Data from the API goes into the page with textContent only (h() below), never as HTML.
 
 import config from "./config.js?v=2";
@@ -99,7 +99,7 @@ function drawTheme() {
   const dark = document.documentElement.dataset.theme === "dark";
   themeButton.replaceChildren(icon(dark ? "sun" : "moon"));
   themeButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#14181e" : "#ffffff");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f1113" : "#ffffff");
 }
 themeButton.addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -125,11 +125,13 @@ async function signInPage(message = "") {
   me = null;
   menu.hidden = true;
   whoBox.hidden = true;
+  document.body.classList.add("signed-out");
   const button = h("div", { id: "google-button" });
   const error = h("p", { class: "error", role: "alert" }, message);
+  const logo = document.querySelector(".bar .logo svg").cloneNode(true);
   show(h("section", { class: "signin" },
-    h("h1", {}, "Sign in"),
-    h("p", {}, "For landlords and Apollo's team. Use the Google account you gave Apollo."),
+    h("h1", { class: "logo" }, logo, h("span", { class: "vh" }, "Apollo: sign in")),
+    h("p", {}, "Sign in to see your cases and properties. Use the Google account you gave Apollo."),
     button, error));
   if (!config.googleClientId) {
     error.textContent = "Sign-in isn't set up yet.";
@@ -154,9 +156,9 @@ async function signInPage(message = "") {
       }
     },
   });
-  const dark = document.documentElement.dataset.theme === "dark";
-  google.accounts.id.renderButton(button, { theme: dark ? "filled_black" : "outline", size: "large", shape: "pill",
-    text: "signin_with" });
+  // Google draws its own button; the nearest it offers to the design's: blue, square-cornered, the full width.
+  google.accounts.id.renderButton(button, { theme: "filled_blue", size: "large", shape: "rectangular", text: "signin_with",
+    width: Math.min(400, button.clientWidth || 334) });
 }
 
 async function signOut() {
@@ -169,7 +171,7 @@ async function signOut() {
   signInPage();
 }
 
-// ---- who's signed in: their initial, and a menu with sign-out
+// ---- who's signed in: their first name, and a menu with sign-out
 
 function drawWho(user) {
   const name = user.name || user.email;
@@ -178,7 +180,7 @@ function drawWho(user) {
     h("span", { class: "name" }, name),
     user.name && h("span", { class: "email" }, user.email),
     role && h("span", { class: "email" }, role),
-    h("button", { type: "button", class: "secondary small-btn", onclick: signOut }, "Sign out"),
+    h("button", { type: "button", onclick: signOut }, "Sign out"),
     h("a", { href: "../privacy.html" }, "Privacy Policy"),
     h("a", { href: "../support.html" }, "Help and contact"));
   const button = h("button", { type: "button", class: "avatar", "aria-label": `Signed in as ${name}`, "aria-expanded": "false",
@@ -186,7 +188,7 @@ function drawWho(user) {
       e.stopPropagation();
       panel.hidden = !panel.hidden;
       button.setAttribute("aria-expanded", String(!panel.hidden));
-    } }, (name.trim()[0] || "?").toUpperCase());
+    } }, name.includes("@") ? name : name.trim().split(/\s+/)[0]);
   document.addEventListener("click", (e) => { if (!whoBox.contains(e.target)) closeWho(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeWho(); });
   whoBox.replaceChildren(button, panel);
@@ -200,14 +202,15 @@ export function setBadge(id, n) {
   if (!badge) return;
   badge.textContent = n > 0 ? String(n) : "";
   badge.hidden = !(n > 0);
-  badge.setAttribute("aria-label", n > 0 ? `${n} need you` : "");
+  badge.setAttribute("aria-label", n > 0 ? `, ${n} need you` : "");
 }
 
 async function start(who) {
   me = who;
+  document.body.classList.remove("signed-out");
   for (const m of who.modules) {
     if (!/^[a-z_]+$/.test(m.id) || loaded.has(m.id)) continue;
-    loaded.set(m.id, (await import(`./modules/${m.id}.js?v=4`)).default);
+    loaded.set(m.id, (await import(`./modules/${m.id}.js?v=5`)).default);
   }
   menu.replaceChildren(...who.modules.filter((m) => loaded.has(m.id)).map((m) =>
     h("a", { href: `#/${Object.keys(loaded.get(m.id).routes)[0]}`, "data-module": m.id }, m.label,
@@ -264,7 +267,7 @@ async function route() {
       } catch (e) {
         if (e.message !== "signed out" && mine === routing) show(h("p", { class: "error page-error", role: "alert" }, e.message));
       }
-      if (mine === routing) document.title = `${main.querySelector("h1")?.textContent || "Dashboard"} | Apollo`;
+      if (mine === routing) document.title = `${(main.querySelector(".pane-content h1") || main.querySelector("h1"))?.textContent || "Dashboard"} | Apollo`;
       return;
     }
   }
@@ -273,8 +276,8 @@ async function route() {
   else show(h("p", { class: "note" }, "There's nothing here for your account yet."));
 }
 
-// A computer shows the cases list and one case side by side; a phone, one at a time.
-const wide = window.matchMedia("(min-width: 960px)");
+// A computer shows the list and one case or property side by side; a phone, one at a time. Same width as the CSS.
+const wide = window.matchMedia("(min-width: 900px)");
 wide.addEventListener("change", route);
 window.addEventListener("hashchange", route);
 
