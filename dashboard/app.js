@@ -121,22 +121,95 @@ function loadGoogle() {
   });
 }
 
+// Two ways in: Google's button, and for someone without a Google account, a 6-digit code sent to their email. The
+// API says which are set up (GET /signin); either way, only emails on Apollo's access list get in.
 async function signInPage(message = "") {
   me = null;
   menu.hidden = true;
   whoBox.hidden = true;
   document.body.classList.add("signed-out");
-  const button = h("div", { id: "google-button" });
   const error = h("p", { class: "error", role: "alert" }, message);
   const logo = document.querySelector(".bar .logo svg").cloneNode(true);
-  show(h("section", { class: "signin" },
+  const section = h("section", { class: "signin" },
     h("h1", { class: "logo" }, logo, h("span", { class: "vh" }, "Apollo: sign in")),
-    h("p", {}, "Sign in to see your cases and properties. Use the Google account you gave Apollo."),
-    button, error));
-  if (!config.googleClientId) {
-    error.textContent = "Sign-in isn't set up yet.";
+    h("p", {}, "Sign in to see your cases and properties. Use the email you gave Apollo."));
+  show(section);
+  let ways = { google: Boolean(config.googleClientId), email: false };
+  try {
+    ways = await api("GET", "/signin");
+  } catch (e) {
+    error.textContent = e.message;
+  }
+  const useGoogle = Boolean(ways.google && config.googleClientId);
+  if (!useGoogle && !ways.email) {
+    if (!error.textContent) error.textContent = "Sign-in isn't set up yet.";
+    section.append(error);
     return;
   }
+  const button = useGoogle && h("div", { id: "google-button" });
+  const byEmail = ways.email && h("div", { class: "by-email" });
+  section.append(...[button, useGoogle && byEmail && h("p", { class: "or" }, h("span", {}, "or")), byEmail, error]
+    .filter(Boolean));
+  if (byEmail) emailStep(byEmail, error, !useGoogle);
+  if (useGoogle) googleButton(button, error);
+}
+
+const signedIn = (out) => {
+  localStorage.setItem(TOKEN, out.token);
+  start(out);
+};
+
+function emailStep(box, error, only, email = "") {
+  const input = h("input", { class: "input", id: "signin-email", type: "email", autocomplete: "email",
+    autocapitalize: "off", spellcheck: "false", required: true, value: email });
+  const send = h("button", { type: "submit", class: only ? "primary" : "secondary" }, "Email me a code");
+  box.replaceChildren(h("form", { class: "field", onsubmit: async (ev) => {
+    ev.preventDefault();
+    error.textContent = "";
+    send.disabled = true;
+    try {
+      await api("POST", "/signin/code", { email: input.value });
+      codeStep(box, error, only, input.value.trim());
+    } catch (e) {
+      error.textContent = e.message;
+      send.disabled = false;
+    }
+  } }, h("label", { for: "signin-email" }, "Email"), input, send));
+}
+
+function codeStep(box, error, only, email) {
+  const input = h("input", { class: "input", id: "signin-code", inputmode: "numeric", autocomplete: "one-time-code",
+    pattern: "[0-9 ]{6,7}", maxlength: "7", required: true });
+  const go = h("button", { type: "submit", class: "primary" }, "Sign in");
+  const again = h("button", { type: "button", class: "link small", onclick: async () => {
+    error.textContent = "";
+    try {
+      await api("POST", "/signin/code", { email });
+      sent.textContent = `A new code is on its way to ${email}, if it has access. Codes sent before it stop working.`;
+    } catch (e) {
+      error.textContent = e.message;
+    }
+  } }, "Send a new code");
+  const sent = h("p", { class: "hint" }, `If ${email} has access to Apollo, a 6-digit code is on its way. `
+    + "It works once, for 10 minutes. It can take a minute, and may land in spam.");
+  box.replaceChildren(h("form", { class: "field", onsubmit: async (ev) => {
+    ev.preventDefault();
+    error.textContent = "";
+    go.disabled = true;
+    try {
+      signedIn(await api("POST", "/signin", { email, code: input.value }));
+    } catch (e) {
+      error.textContent = e.message;
+      go.disabled = false;
+      input.select();
+    }
+  } }, sent, h("label", { for: "signin-code" }, "Code"), input, go,
+  h("div", { class: "more" }, again, h("button", { type: "button", class: "link small quiet",
+    onclick: () => { error.textContent = ""; emailStep(box, error, only, email); } }, "Use another email"))));
+  input.focus();
+}
+
+async function googleButton(button, error) {
   try {
     await loadGoogle();
   } catch (e) {
@@ -148,9 +221,7 @@ async function signInPage(message = "") {
     callback: async ({ credential }) => {
       error.textContent = "";
       try {
-        const out = await api("POST", "/signin", { credential });
-        localStorage.setItem(TOKEN, out.token);
-        start(out);
+        signedIn(await api("POST", "/signin", { credential }));
       } catch (e) {
         error.textContent = e.message;
       }
