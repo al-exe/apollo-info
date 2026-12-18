@@ -207,7 +207,7 @@ async def _scroll_width(ws_url: str, url: str) -> int:
 
 def overflow(base: str) -> list[str]:
     bad = []
-    with tempfile.TemporaryDirectory() as prof:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as prof:
         chrome = subprocess.Popen(["google-chrome", "--headless=new", "--disable-gpu", "--remote-debugging-port=9334",
                                    f"--user-data-dir={prof}", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
@@ -224,6 +224,7 @@ def overflow(base: str) -> list[str]:
                     bad.append(f"overflow: docs/{name}.html is {w}px wide at a 390px phone width")
         finally:
             chrome.terminate()
+            chrome.wait(timeout=10)
     return bad
 
 
