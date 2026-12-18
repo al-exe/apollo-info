@@ -207,7 +207,7 @@ async function start(who) {
   me = who;
   for (const m of who.modules) {
     if (!/^[a-z_]+$/.test(m.id) || loaded.has(m.id)) continue;
-    loaded.set(m.id, (await import(`./modules/${m.id}.js?v=3`)).default);
+    loaded.set(m.id, (await import(`./modules/${m.id}.js?v=4`)).default);
   }
   menu.replaceChildren(...who.modules.filter((m) => loaded.has(m.id)).map((m) =>
     h("a", { href: `#/${Object.keys(loaded.get(m.id).routes)[0]}`, "data-module": m.id }, m.label,

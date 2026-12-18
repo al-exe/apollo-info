@@ -69,7 +69,7 @@ function caseList(data, ctx, current, redraw) {
   const href = (c) => `#/requests/${c.id}`;
   const showDone = sessionStorage.getItem("apollo.dashboard.cases.done") === "1";
 
-  const filters = data.properties.length > 1 && h("div", { class: "filters", role: "group", "aria-label": "Property" },
+  const filters = data.properties.length > 1 && data.cases.length > 0 && h("div", { class: "filters", role: "group", "aria-label": "Property" },
     [{ id: "all", name: "All properties" }, ...data.properties].map((p) => h("button", { type: "button", class: "pick",
       "aria-pressed": String(pick === p.id), onclick: () => { sessionStorage.setItem(FILTER, p.id); redraw(); } }, p.name)));
 
@@ -98,9 +98,10 @@ function caseList(data, ctx, current, redraw) {
         h("span", { class: "text" }, h("strong", {}, c.summary), h("span", { class: "sub" }, c.property.name)),
         h("span", { class: "age" }, age(c.changed)))))));
 
-  const empty = !data.cases.length && h("p", { class: "note" },
-    data.properties.length ? "No requests yet. When a tenant texts Apollo about something at home, it shows up here."
-      : "No properties yet. Ask Apollo's admin if that's wrong.");
+  const empty = !data.cases.length && h("div", { class: "empty-state" },
+    h("h2", {}, data.properties.length ? "No cases yet" : "No properties yet"),
+    h("p", {}, data.properties.length ? "When a tenant texts Apollo about something at home, it shows up here."
+      : "Ask Apollo's admin if that's wrong."));
   return [h("div", { class: "page-head" }, h("h1", {}, "Cases")), filters, empty || lists];
 }
 
@@ -108,11 +109,15 @@ async function cases(main, params, ctx) {
   const data = await getCases(ctx.api, true);
   if (ctx.stale()) return;
   const { h } = ctx;
+  const waiting = data.cases.filter(isNew).length;
   const draw = () => {
-    if (ctx.wide) {
+    // With no cases yet there's nothing to pick, so a computer shows the one column too.
+    if (ctx.wide && data.cases.length) {
       main.className = "split";
       main.replaceChildren(h("div", { class: "pane-list" }, ...caseList(data, ctx, null, draw)),
-        h("div", { class: "pane-case" }, h("p", { class: "pane-empty" }, "Pick a case to see it here.")));
+        h("div", { class: "pane-case" }, h("div", { class: "pane-empty" },
+          h("h2", {}, waiting ? `${waiting} ${waiting === 1 ? "case needs" : "cases need"} you` : "Nothing needs you right now"),
+          h("p", {}, "Pick a case on the left to see it here."))));
     } else {
       main.className = "";
       main.replaceChildren(...caseList(data, ctx, null, draw).filter(Boolean));
@@ -161,7 +166,7 @@ function casePage(data, ctx, reload) {
     r.reporter && [h("dt", {}, "Tenant"), h("dd", {}, r.reporter)],
     h("dt", {}, "Reported"), h("dd", {}, when(r.created)),
     h("dt", {}, "Case"), h("dd", {}, String(r.id)),
-    !data.can.status && data.status_note && h("p", { class: "status-note" }, data.status_note),
+    !ctx.wide && !data.can.status && data.status_note && h("p", { class: "status-note" }, data.status_note),
     data.can.correct && h("button", { type: "button", class: "link fix", onclick: () => correctSheet(r, ctx, reload) },
       "Fix what or where"));
 
