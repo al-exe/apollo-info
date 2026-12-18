@@ -252,6 +252,7 @@ function drawWho(user) {
     user.name && h("span", { class: "email" }, user.email),
     role && h("span", { class: "email" }, role),
     h("button", { type: "button", onclick: signOut }, "Sign out"),
+    h("a", { href: "../docs/dashboard.html" }, "How the dashboard works"),
     h("a", { href: "../privacy.html" }, "Privacy Policy"),
     h("a", { href: "../support.html" }, "Help and contact"));
   const button = h("button", { type: "button", class: "avatar", "aria-label": `Signed in as ${name}`, "aria-expanded": "false",
