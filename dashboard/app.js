@@ -42,7 +42,10 @@ export async function api(method, path, body) {
       cache: "no-store",
     });
   } catch {
-    throw new Error("Couldn't reach Apollo. Check your connection and try again.");
+    // Chrome blocks a public site from calling an address on a private network (the tailnet) until the person allows
+    // "Local network access" for the site. The browser gives the page no way to tell that apart from being offline.
+    throw new Error("Couldn't reach Apollo. Check your connection and try again. In Chrome, also allow Local "
+      + "network access for this site: click the icon left of the address, then Site settings.");
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && path !== "/signin") {
