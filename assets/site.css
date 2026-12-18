@@ -136,3 +136,5 @@ details[open] summary:after{content:"−";background:var(--pop)}details p{font-s
 @media(prefers-reduced-motion:reduce){.conversation.playing .bubble,.typing i{animation:none}.chat-body.fade{transition:none}}
 .interior-intro .lede{margin-top:22px}
 .hero h1 .brand{color:var(--accent)}
+@media(max-width:760px){.site-header{height:auto;flex-wrap:wrap;column-gap:8px;row-gap:6px;padding-block:14px 10px}.site-header nav{display:contents}.site-header .logo{margin-right:auto}.site-header::after{content:"";order:2;flex-basis:100%;height:0}.site-header nav>a:not(.button){display:inline-block;order:3;font-size:14px;color:var(--muted);margin-right:14px;padding-block:6px}}
+@media(max-width:760px){.doc-nav .doc-nav-rule,.doc-nav .doc-nav-rule~a{display:none}}
