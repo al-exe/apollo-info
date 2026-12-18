@@ -7,7 +7,7 @@
 // module's menu entry. The API decides what anyone may see; nothing here is a security check.
 // Data from the API goes into the page with textContent only (h() below), never as HTML.
 
-import config from "./config.js?v=1";
+import config from "./config.js?v=2";
 
 const TOKEN = "apollo.dashboard.token";
 const main = document.getElementById("main");
