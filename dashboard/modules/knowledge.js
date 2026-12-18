@@ -1,8 +1,9 @@
 // Properties: what Apollo knows about each home, which it tells tenants who ask. The design's "tell Apollo, it sorts the
-// details" (Alex, 2026-12-17), drawn in "Line B" (Alex, 2026-12-18): a box for the landlord to add or remove details in
-// their own words, which Apollo sorts into the home's sections (at the bottom on a phone, at the top on a computer);
-// and any detail can be edited or deleted by hand. Each change shows what was saved, with Undo. On a computer the
-// properties are listed on the left.
+// details" (Alex, 2026-12-17), drawn in "Line B" (Alex, 2026-12-18): a box for the landlord to add, change or remove
+// details in their own words (at the bottom on a phone, at the top on a computer). Each heading is one block of text,
+// editable by hand, never deleted by hand (Alex, 2026-12-17). Apollo adds to a section, or changes the words it quotes;
+// what it would change or take out is shown first and waits for a yes. "Undo last edit" is always there while there's
+// one to undo, and again for the one before. On a computer the properties are listed on the left.
 //
 // The API half is bot/dashboard/modules/knowledge.py in the apollo repo: who may read and edit, the warnings (a code
 // in a section tenants are told), the model that sorts, and the kept versions behind Undo.
@@ -24,9 +25,9 @@ async function doc(main, { pid }, ctx) {
   if (ctx.stale()) return;
   sessionStorage.setItem(PROPERTY, pid);
 
-  let editing = null;     // [section, fact] being edited, or [section, null] for a new one
-  let banner = null;      // {text, undo?, kind?, warnings?, retry?}
-  let fresh = null;       // [section, fact] just added or changed, to show where it went
+  let editing = null;     // the section being edited
+  let banner = null;      // {text, kind?, warnings?, confirm?, retry?}
+  let fresh = null;       // the section just changed, to show where it went
   let busy = false;
 
   const filters = properties.length > 1 && h("div", { class: "filters phone-only", role: "group", "aria-label": "Property" },
@@ -37,16 +38,24 @@ async function doc(main, { pid }, ctx) {
 
   // After a save: the new version, and what to say.
   function saved(out) {
+    const before = d.sections.map((s) => `${s.heading}\n${s.block}`);
     d.sections = out.sections;
     d.version = out.version;
+    d.last_edit = out.last_edit;
     editing = null;
-    banner = { text: out.said || "Saved.", undo: out.undo || "" };
+    banner = { text: out.said || "Saved." };
+    fresh = d.sections.findIndex((s) => !before.includes(`${s.heading}\n${s.block}`));
     draw();
+    document.querySelector(".sec.fresh")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   function failed(e, retry) {
     if (e.message === "signed out") return;
-    if (e.status === 409 && e.data?.warnings) {
+    if (e.status === 409 && e.data?.confirm) {
+      // Apollo changes or takes out words only after the landlord has seen exactly which, and said yes.
+      banner = { kind: "confirm", text: e.data.confirm.question, parts: e.data.confirm.parts, retry,
+        proposal: e.data.proposal };
+    } else if (e.status === 409 && e.data?.warnings) {
       // With Tell Apollo, the warnings come with what Apollo proposed, so "Save anyway" saves that, not a new guess.
       banner = { kind: "warn", text: "Have a second look before it's saved:", warnings: e.data.warnings, retry,
         proposal: e.data.proposal || null };
@@ -70,13 +79,38 @@ async function doc(main, { pid }, ctx) {
     }
   }
 
-  const changeFact = (si, fi, text, accept = false) => run(
-    () => api("POST", `/knowledge/${encodeURIComponent(pid)}/fact`,
-      { version: d.version, section: si, fact: fi, text, accept_warnings: accept }),
-    () => changeFact(si, fi, text, true));
+  const changeSection = (si, text, accept = false) => run(
+    () => api("POST", `/knowledge/${encodeURIComponent(pid)}/section`,
+      { version: d.version, section: si, text, accept_warnings: accept }),
+    () => changeSection(si, text, true));
+
+  const undo = () => { fresh = null; run(() => api("POST", `/knowledge/${encodeURIComponent(pid)}/undo`, { version: d.version })); };
+  const undoButton = () => d.can_edit && d.last_edit && h("button", { type: "button", class: "link", onclick: undo }, "Undo last edit");
+  const when = (at) => {
+    const t = new Date(at * 1000);
+    const time = t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    return t.toDateString() === new Date().toDateString() ? `today at ${time}`
+      : `${t.toLocaleDateString([], { month: "short", day: "numeric" })} at ${time}`;
+  };
 
   function bannerNode() {
-    if (!banner) return null;
+    if (!banner) {
+      // Nothing just happened: the last edit, while it can still be undone.
+      if (!d.can_edit || !d.last_edit) return null;
+      return h("div", { class: "status-line last-edit" },
+        h("p", {}, `Last edit by ${d.last_edit.by.split(" ")[0]}, ${when(d.last_edit.at)}: ${d.last_edit.said}`), undoButton());
+    }
+    if (banner.kind === "wait") return h("div", { class: "status-line", role: "status" }, h("p", {}, banner.text));
+    if (banner.kind === "confirm") {
+      return h("div", { class: "status-line warn", role: "alert" }, h("p", {}, h("strong", {}, banner.text)),
+        h("div", { class: "changes" }, banner.parts.map((c) => h("div", { class: "change" },
+          c.was && h("p", { class: "was" }, h("span", { class: "vh" }, "Now: "), c.was),
+          c.now ? h("p", { class: "now" }, h("span", { class: "vh" }, "Will say: "), c.now)
+            : h("p", { class: "now gone" }, "Taken out")))),
+        h("div", { class: "buttons" },
+          h("button", { type: "button", class: "primary small", onclick: () => banner.retry() }, "Yes, save"),
+          h("button", { type: "button", class: "link", onclick: () => { banner = null; draw(); } }, "Cancel")));
+    }
     if (banner.kind === "warn") {
       return h("div", { class: "status-line warn", role: "alert" }, h("p", {}, banner.text),
         h("ul", {}, banner.warnings.map((w) => h("li", {}, w))),
@@ -86,43 +120,33 @@ async function doc(main, { pid }, ctx) {
     }
     return h("div", { class: "status-line", role: banner.kind === "bad" ? "alert" : "status" },
       h("p", {}, banner.text),
-      banner.undo && h("button", { type: "button", class: "link", onclick: () => run(() => api("POST",
-        `/knowledge/${encodeURIComponent(pid)}/undo`, { version: d.version, file: banner.undo })) }, "Undo"),
-      banner.kind === "bad" && h("button", { type: "button", class: "link quiet", onclick: () => { banner = null; draw(); } },
-        "Dismiss"));
+      banner.kind === "bad" ? h("button", { type: "button", class: "link quiet", onclick: () => { banner = null; draw(); } },
+        "Dismiss") : undoButton());
   }
 
-  function factEditor(si, fi, text) {
-    const box = h("textarea", { class: "input", rows: 2, "aria-label": fi === null ? "New detail" : "Edit this detail",
-      maxlength: 600 });
-    box.value = text;
-    const node = h("div", { class: "fact editing" }, h("div", { class: "form" }, box,
+  function sectionEditor(si, s) {
+    const box = h("textarea", { class: "input", "aria-label": `Edit ${s.heading}`, maxlength: 8000 });
+    box.value = s.block;
+    const fit = () => { box.style.height = "auto"; box.style.height = `${box.scrollHeight + 2}px`; };
+    box.addEventListener("input", fit);
+    const node = h("div", { class: "block editing" }, h("div", { class: "form" }, box,
+      h("p", { class: "hint" }, "One detail per line. Apollo tells tenants all of it, word for word",
+        s.staff_only ? ", except this section: it's staff only." : "."),
       h("div", { class: "buttons" },
-        h("button", { type: "button", class: "primary small", onclick: () => changeFact(si, fi, box.value) },
-          fi === null ? "Add" : "Save"),
+        h("button", { type: "button", class: "primary small", onclick: () => changeSection(si, box.value) }, "Save"),
         h("button", { type: "button", class: "link", onclick: () => { editing = null; draw(); } }, "Cancel"))));
-    queueMicrotask(() => { box.focus(); box.setSelectionRange(box.value.length, box.value.length); });
+    queueMicrotask(() => { fit(); box.focus(); box.setSelectionRange(box.value.length, box.value.length); });
     return node;
   }
 
   function draw() {
     const can = d.can_edit;
-    const sections = d.sections.map((s, si) => h("section", { class: "sec" },
-      h("h2", {}, s.heading, s.staff_only && [" ", h("span", { class: "n" }, "Staff only")]),
-      h("div", { class: "facts-list" }, s.facts.map((text, fi) => {
-        if (editing && editing[0] === si && editing[1] === fi) return factEditor(si, fi, text);
-        const isFresh = fresh && fresh[0] === si && fresh[1] === fi;
-        return h("div", { class: `fact${isFresh ? " fresh" : ""}` }, h("span", {}, text),
-          can && h("span", { class: "tools" },
-            h("button", { type: "button", class: "link small", "aria-label": `Edit: ${text}`,
-              onclick: () => { editing = [si, fi]; fresh = null; draw(); } }, "Edit"),
-            h("button", { type: "button", class: "link small quiet", "aria-label": `Delete: ${text}`,
-              onclick: () => { fresh = null; changeFact(si, fi, ""); } }, "Delete")));
-      }),
-      can && editing && editing[0] === si && editing[1] === null && factEditor(si, null, "")),
-      can && !(editing && editing[0] === si && editing[1] === null)
-        && h("button", { type: "button", class: "link add-fact", onclick: () => { editing = [si, null]; fresh = null; draw(); } },
-          "Add a detail")));
+    const sections = d.sections.map((s, si) => h("section", { class: `sec${fresh === si ? " fresh" : ""}` },
+      h("div", { class: "sec-head" },
+        h("h2", {}, s.heading, s.staff_only && [" ", h("span", { class: "n" }, "Staff only")]),
+        can && editing !== si && h("button", { type: "button", class: "link small", "aria-label": `Edit ${s.heading}`,
+          onclick: () => { editing = si; fresh = null; draw(); } }, "Edit")),
+      editing === si ? sectionEditor(si, s) : h("div", { class: "block" }, s.block.split("\n").map((line) => h("p", {}, line)))));
     notice.replaceChildren(...[bannerNode()].filter(Boolean));
     body.replaceChildren(...[...sections,
       !d.exists && h("p", { class: "empty" }, "There's no information about this home yet. Ask Apollo's admin to start it.")]
@@ -130,7 +154,7 @@ async function doc(main, { pid }, ctx) {
   }
 
   // Tell Apollo: the landlord's words, sorted into the right section by Apollo.
-  const say = h("textarea", { id: "tell", rows: 1, maxlength: 800, placeholder: "Tell Apollo what to add or remove" });
+  const say = h("textarea", { id: "tell", rows: 1, maxlength: 800, placeholder: "Tell Apollo what to add, change or remove" });
   const send = h("button", { type: "submit", class: "primary" }, "Send");
   const grow = () => { say.style.height = "auto"; say.style.height = `${Math.min(say.scrollHeight + 2, 120)}px`; };
   say.addEventListener("input", grow);
@@ -138,23 +162,22 @@ async function doc(main, { pid }, ctx) {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); composer.requestSubmit(); }
   });
 
+  // With `proposal`, the landlord has seen what Apollo would do (a change to say yes to, or warnings) and said yes:
+  // that exact change is saved, without asking the model again.
   async function tell(text, proposal = null) {
     send.disabled = true;
     say.disabled = true;
-    const before = d.sections.map((s) => s.facts.join("\n"));
-    banner = { kind: "wait", text: "Apollo is sorting it…" };
+    fresh = null;
+    banner = { kind: "wait", text: proposal ? "Saving…" : "Apollo is sorting it…" };
     draw();
     const ok = await run(() => api("POST", `/knowledge/${encodeURIComponent(pid)}/tell`,
-      { version: d.version, text, ...(proposal ? { proposal, accept_warnings: true } : {}) }),
+      { version: d.version, text, ...(proposal ? { proposal, confirmed: true, accept_warnings: true } : {}) }),
     () => tell(text, banner?.proposal));
     send.disabled = false;
     say.disabled = false;
     if (ok) {
       say.value = "";
       grow();
-      fresh = findChange(before, d.sections);
-      draw();
-      document.querySelector(".fact.fresh")?.scrollIntoView({ block: "center", behavior: "smooth" });
     }
     say.focus();
   }
@@ -184,17 +207,6 @@ async function doc(main, { pid }, ctx) {
     main.replaceChildren(page);
   }
   window.scrollTo(0, 0);
-}
-
-// Where a change landed: the first fact that's new or different.
-function findChange(before, sections) {
-  for (let si = 0; si < sections.length; si++) {
-    const was = (before[si] || "").split("\n");
-    for (let fi = 0; fi < sections[si].facts.length; fi++) {
-      if (!was.includes(sections[si].facts[fi])) return [si, fi];
-    }
-  }
-  return null;
 }
 
 export default {
