@@ -1,4 +1,4 @@
-// Home page: the chat card plays a few short conversations from the landlord's side, and the demo video tabs.
+// Home page: the chat card plays a few short conversations from the landlord's side, and the demo videos play in view.
 // Every text below is word for word from Apollo's demo recordings (apollo repo,
 // demo-videos/2026-12-17-next-steps: h1-ac-out-on-friday, a4-oven-before-dinner-party, e1-gas-smell).
 // Apollo's texts are never edited here: to change one, take it from a newer recording.
@@ -130,22 +130,23 @@
     })();
   }
 
+  // The demo videos are silent: each plays muted while it's in view and pauses when it isn't.
+  // With reduced motion they wait for the play button.
   function setUpVideos() {
-    const player = document.querySelector(".demo-player");
-    if (!player) return;
-    const video = player.querySelector("video");
-    const caption = player.querySelector(".demo-caption");
-    const buttons = [...player.querySelectorAll(".demo-tabs button")];
-    for (const b of buttons) {
-      b.addEventListener("click", () => {
-        if (b.getAttribute("aria-pressed") === "true") return;
-        buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-        const name = b.dataset.video;
-        video.poster = `assets/video/${name}.jpg`;
-        video.src = `assets/video/${name}.mp4`;
-        caption.textContent = b.dataset.caption;
-        video.play().catch(() => {});
-      });
+    const videos = [...document.querySelectorAll("video.autoplay")];
+    if (!videos.length || reduce || !("IntersectionObserver" in window)) return;
+    const seen = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const v = e.target;
+        if (e.isIntersecting && !v.dataset.stopped) v.play().catch(() => {});
+        else if (!e.isIntersecting && !v.paused) { v.dataset.auto = "1"; v.pause(); }
+      }
+    }, { threshold: 0.6 });
+    for (const v of videos) {
+      // Someone who pauses a video themselves keeps it paused.
+      v.addEventListener("pause", () => { if (!v.dataset.auto && !document.hidden) v.dataset.stopped = "1"; delete v.dataset.auto; });
+      v.addEventListener("play", () => { delete v.dataset.stopped; });
+      seen.observe(v);
     }
   }
 })();
