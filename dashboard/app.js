@@ -8,7 +8,7 @@
 // menu entry, and its label comes from the API. A badge is a grey count beside it. The API decides what anyone may see;
 // nothing here is a security check. Data from the API goes into the page with textContent only (h() below), never as HTML.
 
-import config from "./config.js?v=2";
+import config from "./config.js?v=3";
 
 const TOKEN = "apollo.dashboard.token";
 const THEME = "apollo.dashboard.theme";
@@ -73,10 +73,7 @@ export async function api(method, path, body) {
       cache: "no-store",
     });
   } catch {
-    // Chrome blocks a public site from calling an address on a private network (the tailnet) until the person allows
-    // "Local network access" for the site. The browser gives the page no way to tell that apart from being offline.
-    throw new Error("Couldn't reach Apollo. Check your connection and try again. In Chrome, also allow Local "
-      + "network access for this site: click the icon left of the address, then Site settings.");
+    throw new Error("Couldn't reach Apollo. Check your connection and try again in a minute.");
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && path !== "/signin") {
