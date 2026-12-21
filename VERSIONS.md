@@ -6,13 +6,13 @@ To publish a new version: set `VERSION` to today's date, run `python3 tools/buil
 
 ## 2026-12-20
 
-The redesign (#24, `f74b456`).
+The redesign (#24, `f74b456`; #26 for the other pages).
 
 - Home rebuilt: headline "Your properties, AI-managed.", the playing chat, one demo film at a time picked from three short stories, the plans as cards (how many of a repair's 8 steps Apollo does in each), and the closing band. The feature lists and the Q&A are gone from Home; the emergency answer stays on Help and in the Terms.
 - New Plans page (`plans.html`): a picker that splits one repair into "Apollo does" and "You do" for Blue, Gold, and Black, a cost calculator, a who-does-what table, and one real dishwasher repair compared with Gold.
 - Prices are fillers chosen by Alex: Blue $20 a unit for the first 4, then $10; Gold $30, then $16; Black coming soon; over 20 units, talk to us.
 - Plans added to every page's menu. "How it works" now links to `index.html#how`.
-- Join, Terms, Privacy, Help, and the Guide are unchanged apart from the menu.
+- Get started, Help, Terms, Privacy, and the Guide take the same header, footer, and Line B look (`assets/chrome.css`, #26); their words are unchanged, and the consent text at `join.html#texting` is word for word as before.
 
 ## 2026-12-18
 

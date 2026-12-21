@@ -1,0 +1,51 @@
+/* Apollo site: the header, menu, footer and buttons shared by every page, and the Line B look for the pages styled by site.css (Get started, Help, Terms, Privacy, Guide). Loaded after site.css there, and after v2.css on Home and Plans. Versions: VERSIONS.md */
+:root{--ink:#14181f;--grey:#5c6470;--grey2:#4d5560;--blue:#2165c4;--blue-dark:#174f9c;--line:#e4e7eb;--line2:#d5d9de;--pad:clamp(20px,4vw,40px)}
+.in{max-width:1200px;margin:0 auto;padding-inline:var(--pad)}
+.btn{display:inline-flex;align-items:center;justify-content:center;color:#fff;background:var(--blue);padding:14px 22px;border-radius:4px;font-weight:600;line-height:1.2}
+.btn:hover{background:var(--blue-dark);color:#fff}
+.btn.small{padding:10px 17px;font-size:15px;font-weight:500}
+.btn2{color:var(--ink);border:1px solid var(--line2);padding:9px 16px;border-radius:4px}.btn2:hover{color:var(--ink);border-color:var(--ink)}
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px 32px;padding-block:22px}
+.logo{display:inline-flex;color:var(--ink)}.logo svg{height:28px;width:auto}
+.nav{display:flex;align-items:center;gap:8px 26px;font-size:15px;font-weight:500}
+.nav a.link{color:var(--ink)}.nav a.link:hover,.nav a[aria-current]{color:var(--blue)}
+.menu{display:none;position:relative}
+.menu summary{list-style:none;cursor:pointer;width:40px;height:40px;border:1px solid var(--line2);border-radius:4px;display:flex;align-items:center;justify-content:center}
+.menu summary::-webkit-details-marker{display:none}
+.menu ul{position:absolute;right:0;top:48px;z-index:10;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 16px 40px -20px rgba(20,24,31,.3);padding:8px 0;min-width:200px}
+.menu li a{display:block;padding:10px 18px;color:var(--ink)}.menu li a:hover{color:var(--blue)}
+@media(max-width:760px){.nav .link,.nav .btn2{display:none}.menu{display:block}.logo svg{height:24px}}
+
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:32px 56px;padding-block:48px 56px;font-size:15px}
+.foot .logo svg{height:22px}
+.foot-cols{display:flex;flex-wrap:wrap;gap:32px 64px}
+.foot-cols div{display:flex;flex-direction:column;gap:10px}
+.foot-cols a{color:var(--ink)}.foot-cols a:hover{color:var(--blue)}
+.foot-cols .who{color:var(--grey)}.foot-cols .who a{color:var(--blue)}
+.top a,.foot a,.btn,.btn2{text-decoration:none}
+.top .logo svg.logo-art{height:28px}.foot .logo svg.logo-art{height:22px}
+.menu summary:after{content:none}.menu ul{list-style:none;margin:0}.menu li{margin:0;padding:0}
+.foot-cols .who span,.foot-cols .who a{font-size:15px}
+@media(max-width:760px){.top .logo svg.logo-art{height:24px}}
+
+/* Line B for the pages styled by site.css: hairlines instead of filled cards, 4px buttons, 8px corners, no pills. Red stays only for emergencies. */
+:root{--accent:#2165c4;--accent-dark:#174f9c;--muted:#5c6470;--soft:#f5f6f8;--pop-ink:#2165c4;--pop-soft:#f2f6fc;--pop:#2165c4;--radius:8px}
+.wrap{width:100%;max-width:1200px;padding-inline:var(--pad)}
+h1,h2{font-weight:650;letter-spacing:-.04em}h3{font-weight:650}
+.button{border-radius:4px;font-weight:600}.button:hover{transform:none}
+.button.secondary{box-shadow:inset 0 0 0 1px var(--line2)}
+.text-link{border-bottom:0;color:var(--blue);font-weight:600}.text-link:hover{color:var(--blue-dark)}
+.eyebrow{background:none;padding:0;border-radius:0;color:var(--muted);font-weight:500}
+.join-card,.support-grid section{background:#fff;border:1px solid var(--line);border-radius:8px}
+.join-card h2 em{color:var(--muted)}
+.steps li::marker,.prose ol li::marker{color:var(--ink)}
+.prose .card{background:#fff;border:1px solid var(--line);border-radius:8px}
+.prose .card.alert{background:#fff;border-color:#e8b4b0}
+.doc-cards a{background:#fff;border:1px solid #dfe3e8;border-radius:8px}.doc-cards a:hover{transform:none;border-color:var(--blue)}
+.doc-cards strong{color:var(--ink)}
+.doc-toc{border-left-color:var(--line)}
+.sms{border-radius:8px}
+.interior{padding-top:clamp(40px,6vw,80px)}
+.legal-layout{padding-block:clamp(40px,6vw,80px)}
+summary:after{background:none;border:1px solid var(--line2);width:28px;height:28px}details[open] summary:after{background:none}

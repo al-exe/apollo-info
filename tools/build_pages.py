@@ -18,24 +18,44 @@ MAIL = "mailto:apollo.lane.support@gmail.com"
 e = html.escape
 
 
-def head(title, desc, page):
-    return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="apollo-site-version" content="{VERSION}"><meta name="description" content="{e(desc)}"><title>{e(title)}</title><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/v2.css?v={VERSION}"></head><body><a class="skip" href="#main">Skip to content</a>
-<header class="in top"><a class="logo" aria-label="Apollo home" href="index.html">{LOGO}</a><nav class="nav" aria-label="Main navigation">
-<a class="link" href="index.html#how">How it works</a><a class="link" href="plans.html"{' aria-current="page"' if page == 'plans' else ''}>Plans</a><a class="link" href="docs/index.html">Guide</a><a class="link" href="support.html">Help &amp; contact</a>
-<a class="btn2" href="dashboard/index.html">Log in</a><a class="btn small" href="join.html">Get started</a>
+def header(page="", up=""):
+    """The site header. up is "../" for pages in docs/."""
+    cur = ' aria-current="page"'
+    return f"""<header class="in top"><a class="logo" aria-label="Apollo home" href="{up}index.html">{LOGO}</a><nav class="nav" aria-label="Main navigation">
+<a class="link" href="{up}index.html#how">How it works</a><a class="link" href="{up}plans.html"{cur if page == 'plans' else ''}>Plans</a><a class="link" href="{up}docs/index.html"{cur if page == 'guide' else ''}>Guide</a><a class="link" href="{up}support.html"{cur if page == 'help' else ''}>Help &amp; contact</a>
+<a class="btn2" href="{up}dashboard/index.html">Log in</a><a class="btn small" href="{up}join.html">Get started</a>
 <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M0 1h18M0 7h18M0 13h18" stroke="#14181f" stroke-width="2"/></svg></summary><ul>
-<li><a href="index.html#how">How it works</a></li><li><a href="plans.html">Plans</a></li><li><a href="docs/index.html">Guide</a></li><li><a href="support.html">Help &amp; contact</a></li><li><a href="dashboard/index.html">Log in</a></li></ul></details>
-</nav></header><main id="main">
+<li><a href="{up}index.html#how">How it works</a></li><li><a href="{up}plans.html">Plans</a></li><li><a href="{up}docs/index.html">Guide</a></li><li><a href="{up}support.html">Help &amp; contact</a></li><li><a href="{up}dashboard/index.html">Log in</a></li></ul></details>
+</nav></header>"""
+
+
+def footer(up=""):
+    return f"""<footer class="in foot"><a class="logo" aria-label="Apollo home" href="{up}index.html">{LOGO}</a><div class="foot-cols">
+<div><a href="{up}index.html#how">How it works</a><a href="{up}plans.html">Plans</a><a href="{up}docs/index.html">Guide</a><a href="{up}join.html">Get started</a><a href="{up}support.html">Help &amp; contact</a><a href="{up}dashboard/index.html">Log in</a></div>
+<div><a href="{up}privacy.html">Privacy Policy</a><a href="{up}terms.html">Terms &amp; Conditions</a><a href="{up}join.html#texting">Text messaging &amp; consent</a></div>
+<div class="who"><span>Apollo is run by Alex Lee</span><a href="{MAIL}">apollo.lane.support@gmail.com</a><span>Site version {VERSION}</span></div>
+</div></footer>"""
+
+
+def head(title, desc, page):
+    return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="apollo-site-version" content="{VERSION}"><meta name="description" content="{e(desc)}"><title>{e(title)}</title><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/v2.css?v={VERSION}"><link rel="stylesheet" href="assets/chrome.css?v={VERSION}"></head><body><a class="skip" href="#main">Skip to content</a>
+{header(page)}<main id="main">
 """
 
 
 def foot(script=""):
-    return f"""</main><footer class="in foot"><a class="logo" aria-label="Apollo home" href="index.html">{LOGO}</a><div class="foot-cols">
-<div><a href="index.html#how">How it works</a><a href="plans.html">Plans</a><a href="docs/index.html">Guide</a><a href="join.html">Get started</a><a href="support.html">Help &amp; contact</a><a href="dashboard/index.html">Log in</a></div>
-<div><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="join.html#texting">Text messaging &amp; consent</a></div>
-<div class="who"><span>Apollo is run by Alex Lee</span><a href="{MAIL}">apollo.lane.support@gmail.com</a><span>Site version {VERSION}</span></div>
-</div></footer>{script}</body></html>
+    return f"""</main>{footer()}{script}</body></html>
 """
+
+
+def restyle(page, up, which):
+    """Gives a page styled by site.css the shared header and footer, and the Line B look (chrome.css). Its words stay as they are."""
+    text = page.read_text()
+    text = re.sub(r'<header class="(?:site-header wrap|in top)">.*?</header>', lambda m: header(which, up), text, count=1, flags=re.S)
+    text = re.sub(r'<footer class="(?:footer wrap|in foot)">.*?</footer>', lambda m: footer(up), text, count=1, flags=re.S)
+    text = re.sub(r'(<link rel="stylesheet" href="(?:\.\./)?assets/site\.css\?v=\d+">)(?:<link rel="stylesheet" href="[^"]*chrome\.css[^"]*">)?',
+                  lambda m: m.group(1) + f'<link rel="stylesheet" href="{up}assets/chrome.css?v={VERSION}">', text, count=1)
+    page.write_text(text)
 
 
 # The eight steps of one repair, and who does each in Blue, Gold and Black.
@@ -182,6 +202,10 @@ def plans():
 if __name__ == "__main__":
     (ROOT / "index.html").write_text(home())
     (ROOT / "plans.html").write_text(plans())
+    for name, which in [("join.html", ""), ("support.html", "help"), ("terms.html", ""), ("privacy.html", "")]:
+        restyle(ROOT / name, "", which)
+    for page in ROOT.glob("docs/*.html"):
+        restyle(page, "../", "guide")
     # Every other public page carries the same version date.
     for page in [*ROOT.glob("*.html"), *ROOT.glob("docs/*.html")]:
         text = page.read_text()
