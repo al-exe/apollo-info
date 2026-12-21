@@ -6,7 +6,7 @@ To publish a new version: set `VERSION` to today's date, run `python3 tools/buil
 
 ## 2026-12-20
 
-The redesign. Pull request: see the tag `site-2026-12-20`.
+The redesign (#24). Tag `site-2026-12-20`.
 
 - Home rebuilt: headline "Your properties, AI-managed.", the playing chat, one demo film at a time picked from three short stories, the plans as cards (how many of a repair's 8 steps Apollo does in each), and the closing band. The feature lists and the Q&A are gone from Home; the emergency answer stays on Help and in the Terms.
 - New Plans page (`plans.html`): a picker that splits one repair into "Apollo does" and "You do" for Blue, Gold, and Black, a cost calculator, a who-does-what table, and one real dishwasher repair compared with Gold.
