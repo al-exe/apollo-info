@@ -73,6 +73,20 @@ STEPS = [
 WHO = {"ai": "Apollo AI", "aiop": "Apollo AI, then Apollo operator", "op": "Apollo operator", "onsite": "Apollo on-site person, or your pro", "you": "", "youtext": "By texting Apollo", "youpro": "You or your pro"}
 TABLE_WHO = {"ai": "Apollo AI", "aiop": "Apollo AI, then Apollo operator", "op": "Apollo operator", "onsite": "Apollo on-site person, or your pro", "you": "You", "youtext": "You, by texting Apollo", "youpro": "You or your pro"}
 TONE = {"ai": "ai", "aiop": "op", "op": "op", "onsite": "op"}
+# Who handles what: each role has a badge and a colour. Apollo AI is Apollo blue (Alex, 2026-12-20); the operator comes with Gold, the on-site person with Black.
+ROLES = {"ai": ("Apollo AI", "ai"), "op": ("Apollo operator", "op"), "onsite": ("Apollo on-site person", "onsite"), "you": ("You", "you"), "pro": ("Your pro", "you")}
+CELL = {"ai": ["ai"], "aiop": ["ai", "then", "op"], "op": ["op"], "onsite": ["onsite", "or", "pro"], "you": ["you"], "youtext": ["you", "by texting Apollo"], "youpro": ["you", "or", "pro"]}
+
+
+def badges(code):
+    out = []
+    for part in CELL[code]:
+        if part in ROLES:
+            name, tone = ROLES[part]
+            out.append(f'<span class="badge b-{tone}">{name}</span>')
+        else:
+            out.append(f'<span class="j">{part}</span>')
+    return '<span class="who">' + "".join(out) + "</span>"
 
 PLANS = [
     dict(key="blue", name="Apollo Blue", short="$20 a unit", line="You handle the repair, with Apollo’s help.", price="$20 a unit each month",
@@ -141,7 +155,7 @@ def home():
 
 def panel(p, i):
     rows = [(a, w[i]) for a, _, w in STEPS if a]
-    theirs = "".join(f'<div class="row"><b>{e(s)}</b><span class="{TONE[c]}">{WHO[c]}</span></div>' for s, c in rows if not c.startswith("you"))
+    theirs = "".join(f'<div class="row"><b>{e(s)}</b>{badges(c)}</div>' for s, c in rows if not c.startswith("you"))
     yours = "".join(f'<div class="row"><b>{e(s)}</b><span>{WHO[c]}</span></div>' for s, c in rows if c.startswith("you"))
     after = f'<p class="after">{p["after"]}</p>' if p["after"] else ""
     does = "".join(f"<li>{e(d)}</li>" for d in p["does"])
@@ -174,7 +188,7 @@ def plans():
         f'<button class="pick" type="button" aria-pressed="{"true" if i == 0 else "false"}" aria-controls="plan-{p["key"]}" data-plan="{p["key"]}"><span class="ring" aria-hidden="true"></span><span class="txt"><span class="name">{p["name"]}</span><span class="short">{p["short"]}</span></span></button>'
         for i, p in enumerate(PLANS))
     panels = "".join(panel(p, i) for i, p in enumerate(PLANS))
-    trs = "".join(f'<tr><th scope="row">{e(s)}</th>' + "".join(f'<td class="{TONE.get(c, "")}">{TABLE_WHO[c]}</td>' for c in w) + "</tr>" for _, s, w in STEPS)
+    trs = "".join(f'<tr><th scope="row">{e(s)}</th>' + "".join(f'<td>{badges(c)}</td>' for c in w) + "</tr>" for _, s, w in STEPS)
     n = 0
     evs = []
     for d, k, h, t in WITHOUT:
@@ -187,7 +201,7 @@ def plans():
 <section class="rule"><div class="in sec calc"><div class="calc-in"><h2 class="h2s">What would it cost you?</h2><div><label for="units">Units you look after</label>
 <div class="stepper"><button type="button" id="less" aria-label="One fewer unit">−</button><input id="units" type="number" min="1" max="99" value="6" inputmode="numeric"><button type="button" id="more" aria-label="One more unit">+</button></div></div></div>
 <div class="calc-out" aria-live="polite"><div><b>Apollo Blue</b><span class="sum" id="sum-blue">$100</span><small class="per">a month</small></div><div><b>Apollo Gold</b><span class="sum" id="sum-gold">$152</span><small class="per">a month</small></div><div class="later"><b>Apollo Black</b><span class="sum">Coming soon</span></div></div></div></section>
-<section class="rule"><div class="in sec"><h2 class="h2s">Who does what. You keep the decisions and the money in every plan.</h2><div class="table-wrap"><table class="t">
+<section class="rule"><div class="in sec"><h2 class="h2s">Who handles what.</h2><div class="table-wrap"><table class="t">
 <thead><tr><th scope="col" style="width:31%">Step</th><th scope="col" style="width:21%">Blue</th><th scope="col" style="width:23%">Gold</th><th scope="col" style="width:25%">Black, in the future</th></tr></thead><tbody>{trs}</tbody></table></div></div></section>
 <section class="rule"><div class="in sec"><div class="repair-head"><h2 class="h2s">One repair, handed over.</h2><p>A dishwasher took one landlord 16 calls and chores. With Gold, it should take 4 short replies.</p></div>
 <div class="repair"><div><div class="count"><span>16</span><strong>Without Apollo</strong></div>{"".join(evs)}</div>

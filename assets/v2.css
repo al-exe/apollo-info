@@ -138,3 +138,15 @@ svg{display:block}
 
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.chat.playing .bubble,.typing i{animation:none}.chat-body.fade{transition:none}}
 @media print{.top,.foot,.skip,.band{display:none!important}}
+
+/* Who handles what: one badge and colour per role. Apollo AI is Apollo blue; the operator (Gold) gold; the on-site person (Black) black; you and your pro outlined. */
+.who{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:4px;font-size:14px;font-weight:600;line-height:1.35;white-space:nowrap}
+.b-ai{background:var(--blue);color:#fff}
+.b-op{background:#9a6c0c;color:#fff}
+.b-onsite{background:var(--ink);color:#fff}
+.b-you{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px #b9c0c8}
+.who .j{font-size:14px;color:var(--grey)}
+.t td{padding-top:12px;padding-bottom:12px}
+.row .who{justify-content:flex-end}
+.who .badge{font-size:14px}.who .b-ai,.who .b-op,.who .b-onsite{color:#fff}.who .b-you{color:var(--ink)}
