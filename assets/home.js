@@ -1,4 +1,5 @@
-// Home page: the chat card plays a few short conversations from the landlord's side, and the demo videos play in view.
+// Home page: the chat card plays a few short conversations from the landlord's side, the story list picks which demo video
+// is on screen, and the video plays while it's in view.
 // Every text below is word for word from Apollo's demo recordings (apollo repo,
 // demo-videos/2026-12-17-next-steps: h1-ac-out-on-friday, a4-oven-before-dinner-party, e1-gas-smell).
 // Apollo's texts are never edited here: to change one, take it from a newer recording.
@@ -30,7 +31,28 @@
   const card = document.getElementById("live-chat");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (card && !reduce) playChat(card);
+  setUpStories();
   setUpVideos();
+
+  // One demo film at a time: picking a story shows its sentence and swaps the film.
+  function setUpStories() {
+    const stories = [...document.querySelectorAll(".story")];
+    const film = document.getElementById("film");
+    if (!stories.length || !film) return;
+    for (const s of stories) {
+      s.addEventListener("click", () => {
+        if (s.getAttribute("aria-pressed") === "true") return;
+        for (const o of stories) o.setAttribute("aria-pressed", o === s ? "true" : "false");
+        const name = "assets/video/" + s.dataset.film;
+        film.poster = name + ".jpg";
+        film.setAttribute("aria-label", s.dataset.alt);
+        film.querySelector("source").src = name + ".mp4";
+        film.load();
+        delete film.dataset.stopped;
+        if (!reduce) film.play().catch(() => {});
+      });
+    }
+  }
 
   function playChat(card) {
     const body = card.querySelector(".chat-body");
