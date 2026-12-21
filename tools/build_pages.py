@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Builds index.html (Home) and plans.html (Plans) from the 2026-12-20 design.
+
+From the 2026-12-20 design (Home is option B, "pick one to watch"). Versions: VERSIONS.md.
+Run from the repository root: python3 tools/build_pages.py. The pages are plain HTML; this script only
+keeps the shared header and footer in one place. Prices are Alex's: change them only when he says so.
+"""
+import html
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+VERSION = (ROOT / "VERSION").read_text().strip()
+LOGO = re.search(r'<svg class="logo-art".*?</svg>', (ROOT / "support.html").read_text(), re.S).group(0)
+MARK = '<svg viewBox="0 0 64 64" width="20" height="20" aria-hidden="true"><path fill="#2165c4" d="M25.5 8.5a7.5 7.5 0 0 1 13 0l22.3 41.2c2.7 5-.9 11-6.6 11H44.5a3 3 0 0 1-3-3V46.2a9.5 9.5 0 0 0-19 0V57.7a3 3 0 0 1-3 3H9.8c-5.7 0-9.3-6-6.6-11Z"/></svg>'
+PERSON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#14181f" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4.2 4.3-6 8-6s6.8 1.8 8 6"/></svg>'
+MAIL = "mailto:apollo.lane.support@gmail.com"
+e = html.escape
+
+
+def head(title, desc, page):
+    return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="apollo-site-version" content="{VERSION}"><meta name="description" content="{e(desc)}"><title>{e(title)}</title><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/v2.css?v={VERSION}"></head><body><a class="skip" href="#main">Skip to content</a>
+<header class="in top"><a class="logo" aria-label="Apollo home" href="index.html">{LOGO}</a><nav class="nav" aria-label="Main navigation">
+<a class="link" href="index.html#how">How it works</a><a class="link" href="plans.html"{' aria-current="page"' if page == 'plans' else ''}>Plans</a><a class="link" href="docs/index.html">Guide</a><a class="link" href="support.html">Help &amp; contact</a>
+<a class="btn2" href="dashboard/index.html">Log in</a><a class="btn small" href="join.html">Get started</a>
+<details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M0 1h18M0 7h18M0 13h18" stroke="#14181f" stroke-width="2"/></svg></summary><ul>
+<li><a href="index.html#how">How it works</a></li><li><a href="plans.html">Plans</a></li><li><a href="docs/index.html">Guide</a></li><li><a href="support.html">Help &amp; contact</a></li><li><a href="dashboard/index.html">Log in</a></li></ul></details>
+</nav></header><main id="main">
+"""
+
+
+def foot(script=""):
+    return f"""</main><footer class="in foot"><a class="logo" aria-label="Apollo home" href="index.html">{LOGO}</a><div class="foot-cols">
+<div><a href="index.html#how">How it works</a><a href="plans.html">Plans</a><a href="docs/index.html">Guide</a><a href="join.html">Get started</a><a href="support.html">Help &amp; contact</a><a href="dashboard/index.html">Log in</a></div>
+<div><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="join.html#texting">Text messaging &amp; consent</a></div>
+<div class="who"><span>Apollo is run by Alex Lee</span><a href="{MAIL}">apollo.lane.support@gmail.com</a><span>Site version {VERSION}</span></div>
+</div></footer>{script}</body></html>
+"""
+
+
+# The eight steps of one repair, and who does each in Blue, Gold and Black.
+STEPS = [
+    ("Gets the facts and answers your tenant", "Hears from the tenant and gets the facts", ("ai", "ai", "ai")),
+    (None, "Answers the tenant’s questions about the home", ("ai", "ai", "ai")),
+    ("Suggests what to do next", "Suggests what to do next", ("ai", "aiop", "aiop")),
+    ("Calls pros for prices and times", "Calls pros for prices and times", ("you", "op", "op")),
+    ("Approves the work and the cost", "Approves the work and the cost", ("you", "you", "you")),
+    ("Sets the visit with your tenant", "Sets the visit with the tenant", ("youtext", "op", "op")),
+    ("Follows up until it’s fixed", "Follows up until it’s fixed", ("you", "op", "op")),
+    ("Goes to the property", "Goes to the property", ("youpro", "youpro", "onsite")),
+    ("Pays the pro", "Pays the pro", ("you", "you", "you")),
+]
+WHO = {"ai": "Apollo AI", "aiop": "Apollo AI, then Apollo operator", "op": "Apollo operator", "onsite": "Apollo on-site person, or your pro", "you": "", "youtext": "By texting Apollo", "youpro": "You or your pro"}
+TABLE_WHO = {"ai": "Apollo AI", "aiop": "Apollo AI, then Apollo operator", "op": "Apollo operator", "onsite": "Apollo on-site person, or your pro", "you": "You", "youtext": "You, by texting Apollo", "youpro": "You or your pro"}
+TONE = {"ai": "ai", "aiop": "op", "op": "op", "onsite": "op"}
+
+PLANS = [
+    dict(key="blue", name="Apollo Blue", short="$20 a unit", line="You handle the repair, with Apollo’s help.", price="$20 a unit each month",
+         after="$10 for each unit after your first 4", cta=("Get started", "join.html"), intro="Apollo:", mine=2, status="",
+         does=["Answers your tenants any hour, from your property’s details", "Asks what’s missing, and for a photo when it helps", "Suggests something safe to try first",
+               "Sends you next steps, fitted to your own notes", "Alerts you at once if someone could be in danger", "Passes your updates to the tenant, in your words",
+               "Keeps every conversation, request, and update in one place"]),
+    dict(key="gold", name="Apollo Gold", short="$30 a unit", line="A real person does the calling around.", price="$30 a unit each month",
+         after="$16 for each unit after your first 4", cta=("Ask to join", "join.html"), intro="Everything in Blue, plus an Apollo operator who:", mine=5, status="",
+         does=["Takes over any request you hand them, with one word", "Works out what’s needed, and gets prices and times", "Sends you the options, with costs and our pick",
+               "Sets up the visit with your tenant and the pro", "Follows up until your tenant says it’s fixed"]),
+    dict(key="black", name="Apollo Black", short="Coming soon", line="Someone at the property when you can’t be.", price="Coming soon", after="",
+         cta=("Tell us you’re interested", MAIL + "?subject=Apollo%20Black"), intro="Everything in Gold, plus an on-site person who, with your OK:", mine=6,
+         status="Coming in the future", does=["Goes to look when nobody can tell what’s wrong", "Takes photos and tells you what they found", "Is there to let a pro in"]),
+]
+
+STORIES = [
+    ("A request, ready to act on.", "A tenant’s kitchen sink won’t drain. Apollo gets the full story from them and sends you one complete request with a suggested next step.",
+     "d1-blocked-kitchen-sink", "Demo: a tenant reports a blocked kitchen sink, and the landlord gets the request and next steps"),
+    ("Your tenant fixes it. Your phone stays quiet.", "A tenant’s bathtub won’t drain. Apollo suggests a simple fix they can try, and when it works, you never hear about it.",
+     "lr02-bathtub-wont-drain", "Demo: Apollo suggests lifting the bathtub stopper, and the tenant fixes it"),
+    ("A gas smell can’t wait.", "A tenant smells gas. Apollo alerts you right away and gives your tenant safety steps.",
+     "e1-gas-smell", "Demo: a tenant reports a gas smell, and the landlord is alerted at once"),
+]
+
+# The static chat is the last conversation home.js plays; its texts are word for word from Apollo's demo recordings.
+CHAT = [
+    ("outgoing", "The earliest any repair firm can come is Tuesday, and nothing is booked yet. Mark the oven in progress."),
+    ("incoming", "Mark this in progress? Oven not heating at all since yesterday (#1001)\n\nI'll text Pat Tenant at Maple Court your words:\n\n\"The earliest any repair firm can come is Tuesday, and nothing is booked yet.\"\n\nReply YES to approve or NO to skip."),
+    ("outgoing", "YES"),
+    ("incoming", "Marked in progress. I texted Pat. (#1001)"),
+]
+
+
+def bar(n):
+    return '<span class="bar" role="img" aria-label="Apollo does {0} of the 8 steps of a repair. You approve and pay.">{1}</span>'.format(
+        n, "".join('<i class="on"></i>' if i < n else "<i></i>" for i in range(8)))
+
+
+def home():
+    chat = "".join(f'<div class="bubble {c}">{e(t)}</div>' for c, t in CHAT)
+    stories = "".join(
+        f'<button class="story" type="button" aria-pressed="{"true" if i == 0 else "false"}" data-film="{f}" data-alt="{e(a)}"><strong>{e(t)}</strong><span>{e(x)}</span></button>'
+        for i, (t, x, f, a) in enumerate(STORIES))
+    t0, x0, f0, a0 = STORIES[0]
+    cards = "".join(
+        f'<a class="card" href="plans.html"><strong>{p["name"]}</strong><span class="line">{e(p["line"])}</span>{bar(p["mine"])}'
+        f'<span class="note">Apollo does {p["mine"]} of the 8 steps of a repair</span>'
+        + (f'<span class="note">{p["status"]}</span>' if p["status"] else "") + "</a>"
+        for p in PLANS)
+    body = f"""<section class="in hero"><div class="hero-copy"><h1>Your properties, AI-managed.<span>Apollo does the back-and-forth.</span></h1>
+<div class="actions"><a class="btn" href="join.html">Get started</a><a href="#how">See how it works</a></div></div>
+<div class="hero-chat"><div class="chat" id="live-chat"><button class="chat-toggle" type="button" hidden aria-label="Pause the conversation"><svg viewBox="0 0 14 14" aria-hidden="true"><path class="i-pause" fill="currentColor" d="M3 2h3v10H3zM8 2h3v10H8z"/><path class="i-play" fill="currentColor" d="M3 1.5v11l9.5-5.5z" style="display:none"/></svg></button>
+<p class="sr-only">Example texts from the landlord’s side: Apollo passes on a tenant’s repair request with suggested next steps, a gas smell reaches the landlord at once, and the landlord’s update is passed to the tenant after a YES.</p>
+<div class="chat-body" aria-hidden="true">{chat}</div></div></div></section>
+<section class="rule" id="how"><div class="in how"><h2 class="h2">Your tenants text Apollo. You get the short version.</h2>
+<div class="stories"><div class="story-list" role="group" aria-label="Examples">{stories}</div>
+<div class="story-film"><video id="film" class="autoplay" muted loop playsinline controls preload="none" poster="assets/video/{f0}.jpg" aria-label="{e(a0)}"><source src="assets/video/{f0}.mp4" type="video/mp4"></video></div></div></div></section>
+<section class="rule"><div class="in plans"><div class="plans-head"><h2 class="h2">Pick how much you want Apollo to manage.</h2><a href="plans.html">Compare plans and prices</a></div><div class="cards">{cards}</div></div></section>
+<section class="band"><div class="in"><h2>Let Apollo handle the texts. You make the calls.</h2><a class="btn" href="join.html">Get started</a></div></section>
+"""
+    return (head("The AI assistant for landlords and property managers | Apollo",
+                 "Apollo is the AI assistant for landlords and property managers: tenants text Apollo, and you get complete requests with next steps.", "home")
+            + body + foot(f'<script src="assets/home.js?v={VERSION}" defer></script>'))
+
+
+def panel(p, i):
+    rows = [(a, w[i]) for a, _, w in STEPS if a]
+    theirs = "".join(f'<div class="row"><b>{e(s)}</b><span class="{TONE[c]}">{WHO[c]}</span></div>' for s, c in rows if not c.startswith("you"))
+    yours = "".join(f'<div class="row"><b>{e(s)}</b><span>{WHO[c]}</span></div>' for s, c in rows if c.startswith("you"))
+    after = f'<p class="after">{p["after"]}</p>' if p["after"] else ""
+    does = "".join(f"<li>{e(d)}</li>" for d in p["does"])
+    return f"""<div class="panel" id="plan-{p['key']}" role="region" aria-label="{p['name']}"{'' if i == 0 else ' hidden'}>
+<div class="detail"><div class="detail-main"><p class="line">{e(p['line'])}</p><div><p class="price">{p['price']}</p>{after}</div><a class="btn" href="{p['cta'][1]}">{e(p['cta'][0])}</a></div>
+<div class="detail-list"><p>{e(p['intro'])}</p><ul>{does}</ul></div></div>
+<div class="split"><h3>One repair, step by step, in {p['name']}</h3><div class="cols">
+<section class="col" aria-label="Apollo does"><div class="col-head apollo">{MARK}<strong>Apollo does</strong></div>{theirs}</section>
+<section class="col" aria-label="You do"><div class="col-head">{PERSON}<strong>You do</strong></div>{yours}</section></div>
+<p class="fine">Tenants never pay. You pay for repairs yourself, straight to the pro. More than 20 units? <a href="{MAIL}?subject=Apollo%20for%20more%20than%2020%20units">Talk to us</a>.</p></div></div>"""
+
+
+# One real landlord's dishwasher, 2019 (their account, in our words), and the same repair with Gold (texts we wrote).
+WITHOUT = [("Nov 18", "in", "Call from the tenant", "The dishwasher won’t turn on."), ("", "out", "Handyman sent", "They say to replace it."), ("Nov 19", "out", "Online order", "A new one, with installation."),
+           ("Nov 25", "x", "Driver", "says it can’t be installed and leaves the box."), ("Nov 26", "out", "Call to the store", "Earliest new date: Nov 30."), ("Nov 30", "x", "Installer", "opens the box: a dented door. Too late to claim."),
+           ("Dec 10", "x", "Maker", "orders a new door, for Dec 27."), ("Dec 17", "in", "Call from an installer", "A whole new one is on order."), ("", "out", "Call to the store", "There’s no such order."),
+           ("", "out", "Call with the store manager", "A long one."), ("Dec 23", "in", "Call from the maker", "Delivery is Dec 31."), ("", "in", "Call from the store", "Dec 31."),
+           ("", "in", "Voicemail from the door fitter", "Dec 27, between 1 and 4."), ("Dec 27", "x", "Maker", "fits the new door."), ("", "out", "Call to the store, 2 PM", "Wait for a call."),
+           ("", "out", "Calls to the store, from 6 PM", "Again and again."), ("", "in", "Call from the store manager, 8 PM", "On the schedule, but no time yet."),
+           ("Dec 28", "out", "Calls to the store, from 9 AM", "Again and again."), ("", "in", "Call from the store manager", "We can’t do it. Here’s a refund."), ("Dec 29", "out", "Handyman sent", "Installed in 20 minutes.")]
+WITH_GOLD = [("Nov 18", "msg", "New request #1024 from Pat: the dishwasher won’t turn on. No lights, no leaks, and the breaker is fine.\n\nKnow the fix? Reply and I’ll tell Pat.\nWant us to take it? Reply HANDLE."),
+             ("", "me", "HANDLE"), ("", "msg", "#1024 needs your OK. Your handyman says it’s too old to be worth fixing.\n1. A new one, about $400, installed Nov 25 (our pick)\n2. Try a repair first\nReply 1, 2, or CALL ME."),
+             ("", "me", "1"), ("Nov 19", "msg", "Your order is ready. The store has emailed you the bill, about $400. Text me when it’s paid."), ("", "me", "paid"),
+             ("Nov 26", "msg", "The dishwasher came with a dented door. We reported it in time.\n1. A free replacement, installed Dec 3 (our pick)\n2. A full refund\nReply 1, 2, or CALL ME."),
+             ("", "me", "1"), ("Dec 3", "msg", "The new dishwasher is in, and Pat says it works. #1024 is closed.")]
+
+
+def plans():
+    picks = "".join(
+        f'<button class="pick" type="button" aria-pressed="{"true" if i == 0 else "false"}" aria-controls="plan-{p["key"]}" data-plan="{p["key"]}"><span class="ring" aria-hidden="true"></span><span class="txt"><span class="name">{p["name"]}</span><span class="short">{p["short"]}</span></span></button>'
+        for i, p in enumerate(PLANS))
+    panels = "".join(panel(p, i) for i, p in enumerate(PLANS))
+    trs = "".join(f'<tr><th scope="row">{e(s)}</th>' + "".join(f'<td class="{TONE.get(c, "")}">{TABLE_WHO[c]}</td>' for c in w) + "</tr>" for _, s, w in STEPS)
+    n = 0
+    evs = []
+    for d, k, h, t in WITHOUT:
+        mine = k != "x"
+        n += mine
+        evs.append(f'<div class="ev{"" if mine else " x"}"><span class="d">{d}</span><span class="w"><b>{e(h)}{"." if mine else ""}</b> {e(t)}</span><span class="n">{n if mine else ""}</span></div>')
+    msgs = "".join((f'<p class="day">{d}</p>' if d else "") + f'<p class="m{" me" if k == "me" else ""}">{e(t)}</p>' for d, k, t in WITH_GOLD)
+    body = f"""<section class="in plans-top"><h1>Choose what Apollo can do for you.</h1>
+<div class="picker"><div class="picks" role="group" aria-label="Plans">{picks}</div>{panels}</div></section>
+<section class="rule"><div class="in sec calc"><div class="calc-in"><h2 class="h2s">What would it cost you?</h2><div><label for="units">Units you look after</label>
+<div class="stepper"><button type="button" id="less" aria-label="One fewer unit">−</button><input id="units" type="number" min="1" max="99" value="6" inputmode="numeric"><button type="button" id="more" aria-label="One more unit">+</button></div></div></div>
+<div class="calc-out" aria-live="polite"><div><b>Apollo Blue</b><span class="sum" id="sum-blue">$100</span><small class="per">a month</small></div><div><b>Apollo Gold</b><span class="sum" id="sum-gold">$152</span><small class="per">a month</small></div><div class="later"><b>Apollo Black</b><span class="sum">Coming soon</span></div></div></div></section>
+<section class="rule"><div class="in sec"><h2 class="h2s">Who does what. You keep the decisions and the money in every plan.</h2><div class="table-wrap"><table class="t">
+<thead><tr><th scope="col" style="width:31%">Step</th><th scope="col" style="width:21%">Blue</th><th scope="col" style="width:23%">Gold</th><th scope="col" style="width:25%">Black, in the future</th></tr></thead><tbody>{trs}</tbody></table></div></div></section>
+<section class="rule"><div class="in sec"><div class="repair-head"><h2 class="h2s">One repair, handed over.</h2><p>A dishwasher took one landlord 16 calls and chores. With Gold, it should take 4 short replies.</p></div>
+<div class="repair"><div><div class="count"><span>16</span><strong>Without Apollo</strong></div>{"".join(evs)}</div>
+<div><div class="count gold"><span>4</span><strong>With Apollo Gold</strong></div><div class="thread">{msgs}</div></div></div>
+<p class="source">Without Apollo: a landlord’s own account from 2019, with their dates and calls, in our words (<a href="https://www.biggerpockets.com/forums/311/topics/786065-replacing-dishwasher-nightmare">read it here</a>). Where they wrote “more calls”, we counted one. With Apollo Gold: texts we wrote to show how it’s meant to work, not a real customer’s result. One of the four replies says they’ve paid the store.</p></div></section>
+<section class="band"><div class="in"><h2>Ask Apollo what it can do for your properties.</h2><a class="btn" href="join.html">Get started</a></div></section>
+"""
+    return (head("Plans and prices | Apollo", "Apollo’s plans: Blue, where you handle the repair with Apollo’s help; Gold, where an Apollo operator does the calling around; and Black, coming in the future.", "plans")
+            + body + foot(f'<script src="assets/plans.js?v={VERSION}" defer></script>'))
+
+
+if __name__ == "__main__":
+    (ROOT / "index.html").write_text(home())
+    (ROOT / "plans.html").write_text(plans())
+    # Every other public page carries the same version date.
+    for page in [*ROOT.glob("*.html"), *ROOT.glob("docs/*.html")]:
+        text = page.read_text()
+        stamped = re.sub(r'<meta name="apollo-site-version" content="[^"]*">', f'<meta name="apollo-site-version" content="{VERSION}">', text)
+        if stamped != text:
+            page.write_text(stamped)
+    print("built index.html and plans.html, version", VERSION)
