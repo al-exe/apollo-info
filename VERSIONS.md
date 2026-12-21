@@ -6,11 +6,11 @@ To publish a new version: set `VERSION` to today's date, run `python3 tools/buil
 
 ## 2026-12-20
 
-The redesign (#24, `f74b456`; #26 for the other pages, #27 for the role badges).
+The redesign (#24, `f74b456`; #26 for the other pages, #27 for the role badges, #28).
 
 - Home rebuilt: headline "Your properties, AI-managed.", the playing chat, one demo film at a time picked from three short stories, the plans as cards (how many of a repair's 8 steps Apollo does in each), and the closing band. The feature lists and the Q&A are gone from Home; the emergency answer stays on Help and in the Terms.
 - New Plans page (`plans.html`): a picker that splits one repair into "Apollo does" and "You do" for Blue, Gold, and Black, a cost calculator, a who-does-what table, and one real dishwasher repair compared with Gold.
-- The plans table is now "Who handles what.", with a badge and colour for each role: Apollo AI in Apollo blue, the Apollo operator in gold, the Apollo on-site person in black, and you or your pro outlined (#27). The picker's "Apollo does" column uses the same badges.
+- The plans table is now "Who handles what.", with a badge and colour for each role: Apollo AI in Apollo blue, the Apollo operator in gold, the Apollo on-site person in black, and you or your pro outlined (#27). The picker's "Apollo does" column uses the same badges. The table no longer has a "Pays the pro" row (#28).
 - Prices are fillers chosen by Alex: Blue $20 a unit for the first 4, then $10; Gold $30, then $16; Black coming soon; over 20 units, talk to us.
 - Plans added to every page's menu. "How it works" now links to `index.html#how`.
 - Get started, Help, Terms, Privacy, and the Guide take the same header, footer, and Line B look (`assets/chrome.css`, #26); their words are unchanged, and the consent text at `join.html#texting` is word for word as before.

@@ -188,7 +188,8 @@ def plans():
         f'<button class="pick" type="button" aria-pressed="{"true" if i == 0 else "false"}" aria-controls="plan-{p["key"]}" data-plan="{p["key"]}"><span class="ring" aria-hidden="true"></span><span class="txt"><span class="name">{p["name"]}</span><span class="short">{p["short"]}</span></span></button>'
         for i, p in enumerate(PLANS))
     panels = "".join(panel(p, i) for i, p in enumerate(PLANS))
-    trs = "".join(f'<tr><th scope="row">{e(s)}</th>' + "".join(f'<td>{badges(c)}</td>' for c in w) + "</tr>" for _, s, w in STEPS)
+    # The table leaves out "Pays the pro" (Alex, 2026-12-20); the picker still counts it among the 8 steps.
+    trs = "".join(f'<tr><th scope="row">{e(s)}</th>' + "".join(f'<td>{badges(c)}</td>' for c in w) + "</tr>" for _, s, w in STEPS if s != "Pays the pro")
     n = 0
     evs = []
     for d, k, h, t in WITHOUT:
