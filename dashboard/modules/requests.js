@@ -387,5 +387,6 @@ export default {
   id: "requests",
   routes: { cases, "requests/{case_id}": request, properties: toCases, "properties/{pid}": toCases },
   menuOf: () => "requests",
+  forget: () => { cache = null; },   // who or which homes changed (demo mode, the home picker)
   badge: async ({ api }) => (await getCases(api)).cases.filter(isNew).length,
 };
