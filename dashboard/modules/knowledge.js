@@ -89,7 +89,7 @@ async function doc(main, { pid }, ctx) {
     () => deleteSection(si, true));
 
   const undo = () => { fresh = null; run(() => api("POST", `/knowledge/${encodeURIComponent(pid)}/undo`, { version: d.version })); };
-  const undoButton = () => d.can_edit && d.last_edit && h("button", { type: "button", class: "link", onclick: undo }, "Undo last edit");
+  const undoButton = () => d.can_edit && d.last_edit && h("button", { type: "button", class: "undo", onclick: undo }, "Undo last edit");
   const when = (at) => {
     const t = new Date(at * 1000);
     const time = t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });

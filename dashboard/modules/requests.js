@@ -193,20 +193,20 @@ function casePage(data, ctx, reload) {
 
   // The facts: a grey strip on a computer, one wrapping line on a phone (where the names are read out, not shown).
   const fact = (name, ...value) => h("div", {}, h("dt", {}, name), h("dd", {}, ...value));
-  const facts = h("dl", { class: "facts" },
+  const facts = h("dl", { class: "facts strip" },
     fact("Status", emergency(r) && h("span", { class: "pill alert" }, "Emergency"), h("span", { class: "status" }, cap(r.status))),
     fact("Home", r.property.name),
     r.location && fact("Where", cap(r.location)),
     r.reporter && fact("Tenant", r.reporter),
     fact("Reported", when(r.created)));
 
-  const fix = data.can.correct && h("button", { type: "button", class: "link small", onclick: () => correctSheet(r, ctx, reload) },
+  const fix = data.can.correct && h("button", { type: "button", class: "link small fix", onclick: () => correctSheet(r, ctx, reload) },
     "Fix what or where");
   const statusNote = !data.can.status && data.status_note && h("p", { class: "note-text" }, data.status_note);
 
   // Notes: on a computer, written in place; on a phone, in a sheet from the bottom.
   const noteArea = h("div", {});
-  const notesSection = (ctx.wide || notes.length > 0) && h("section", { class: "ruled" }, h("h2", {}, "Notes"),
+  const notesSection = (ctx.wide || notes.length > 0) && h("section", { class: "ruled notes-sec" }, h("h2", {}, "Notes"),
     notes.length > 0 ? h("ul", { class: "notes" }, notes.map((n) => h("li", {}, h("span", { class: "words" }, n.text),
       h("span", { class: "by" }, `${n.by}, ${when(n.at)}`))))
       : h("p", { class: "muted" }, "Only you and Apollo's team see notes."),
@@ -217,7 +217,7 @@ function casePage(data, ctx, reload) {
     } }, "Add a note")));
 
   const head = h("div", { class: "case-head" }, h("h1", {}, r.summary), h("span", { class: "pill id" }, `#${r.id}`));
-  const tenant = said.length > 0 && h("section", {}, h("h2", {}, "Your tenant"), said.map((s) => h("p", { class: "bubble" }, s)));
+  const tenant = said.length > 0 && h("section", { class: "said" }, h("h2", {}, "Your tenant"), said.map((s) => h("p", { class: "bubble" }, s)));
   const next = data.next_steps?.length > 0 && h("section", { class: "next" }, h("h2", {}, "Apollo's next step"),
     data.next_steps.map((line) => h("p", {}, line)),
     h("p", { class: "fine" }, "A suggestion, not checked. What happens is your call."));
@@ -230,7 +230,7 @@ function casePage(data, ctx, reload) {
         : [h("h2", {}, "Status"), statusNote]);
     return [h("article", { class: "case" }, head, facts,
       h("div", { class: "case-cols" }, h("div", { class: "col" }, tenant, notesSection),
-        h("aside", { class: "side" }, next, box, fix)))];
+        h("div", { class: "side" }, next, box, fix)))];
   }
 
   // On a phone: one column, and Change status in a sheet from the bottom.
