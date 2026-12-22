@@ -155,6 +155,7 @@ async function one(main, { case_id }, ctx) {
       save.disabled = true;
       if (await post("/note", { kind: "call", to: p.id, text: words.value })) {
         say(`Written down: you called ${first(p.name)}.`);
+        form.remove();   // first: while it's open, reload() leaves the page as it is
         reload();
       } else save.disabled = false;
     } }, "Save the call");
