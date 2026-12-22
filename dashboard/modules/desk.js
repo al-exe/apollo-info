@@ -1,0 +1,487 @@
+// Desk: the requests an Apollo remote operator has (Apollo Gold), and what they do about them, from a phone first. In the look of
+// Cases ("Line B"): the list, then one request with when it's due, the tenant's words and photos, the home's notes and Apollo's next
+// steps, then Tenant, Landlord and Notes, with the text box at the bottom. On a computer the list sits on the left.
+//
+// The API half is bot/dashboard/modules/desk.py in the apollo repo; the texting service (bot.web_operator) checks every text
+// again and words it. This page shows only what those say: a text is "sent" only when the route says so. `sending` means nobody
+// knows whether it arrived, and `unsent` that it didn't: call them.
+//
+// A text goes in two presses: Preview shows exactly what they'll read (send: false), Send sends it. Each Send carries a key of
+// the page's own, so the same key never sends twice: a new key for each new message and after the route says no, the same key to
+// try again when the answer was lost. What's typed, and a Send whose answer was lost, are kept in this browser until it's settled.
+
+const DRAFTS = "apollo.dashboard.desk.draft";   // + .<request>.<tenant|landlord|notes>: {text, key, unsure}
+const TABS = "apollo.dashboard.desk.tab";        // + .<request>
+const SIDES = { tenant: "Tenant", landlord: "Landlord", notes: "Notes" };
+const DEFINITE = [400, 403, 404, 409];  // the route said no: a new key. Anything else may have sent: the same key again
+const DAY = 86400;
+let refresh = null;   // the timer that looks for new texts on the open request
+let listCache = null;
+
+const first = (name) => (name || "").trim().split(/\s+/)[0] || "them";
+const names = (list) => list.length < 3 ? list.join(" and ") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
+
+function clock(at) {
+  const d = new Date(at * 1000);
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (d.toDateString() === new Date().toDateString()) return time;
+  const near = Math.abs(Date.now() / 1000 - at) < 6 * DAY;
+  return `${d.toLocaleDateString([], near ? { weekday: "short" } : { month: "short", day: "numeric" })} ${time}`;
+}
+
+function age(at) {
+  const s = Date.now() / 1000 - at;
+  if (s < 3600) return `${Math.max(1, Math.round(s / 60))} min`;
+  if (s < DAY) return `${Math.round(s / 3600)} h`;
+  return clock(at);
+}
+
+function newKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function load(id, mode) {
+  try { return JSON.parse(localStorage.getItem(`${DRAFTS}.${id}.${mode}`)) || { text: "" }; } catch { return { text: "" }; }
+}
+function keep(id, mode, draft) {
+  try {
+    if (draft.text || draft.unsure) localStorage.setItem(`${DRAFTS}.${id}.${mode}`, JSON.stringify(draft));
+    else localStorage.removeItem(`${DRAFTS}.${id}.${mode}`);
+  } catch {}
+}
+
+// When it's due, as words: an emergency, late, or by when.
+function due(h, r, by = "Due") {
+  if (r.urgent) return h("span", { class: "status alert" }, "Emergency");
+  return h("span", { class: `status${r.late ? " late" : ""}` }, r.late ? `Late, due ${clock(r.due)}` : `${by} ${clock(r.due)}`);
+}
+const WAITING = { you: "Waiting for you", tenant: "Waiting for the tenant", landlord: "Waiting for the landlord" };
+
+// ---- the list
+
+async function getList(api, fresh = false) {
+  if (!fresh && listCache && Date.now() - listCache.at < 15000) return listCache.data;
+  const data = await api("GET", "/desk");
+  listCache = { at: Date.now(), data };
+  return data;
+}
+
+function deskList(data, ctx, current) {
+  const { h } = ctx;
+  ctx.setBadge("desk", data.requests.filter((r) => r.waiting_on === "you").length);
+  const row = (r) => h("a", { class: "row", href: `#/desk/${r.id}`, "aria-current": String(r.id) === String(current) ? "true" : null },
+    h("span", { class: "top" }, h("strong", {}, r.summary), due(h, r)),
+    h("span", { class: "sub" }, h("span", {}, h("span", {}, r.property.name), h("span", {}, WAITING[r.waiting_on] || "")),
+      h("span", {}, r.last ? age(r.last.at) : "")));
+  if (!data.requests.length) {
+    return [h("div", { class: "page" }, h("h1", {}, "Desk"),
+      h("p", { class: "empty" }, "Nothing is with you. When a landlord hands a request over, it shows up here."))];
+  }
+  return [h("div", { class: "page" }, h("h1", {}, "Desk"), h("section", { class: "group" },
+    h("h2", {}, "With you ", h("span", { class: "n" }, data.requests.length)), h("div", { class: "rows" }, data.requests.map(row))))];
+}
+
+async function list(main, params, ctx) {
+  clearInterval(refresh);
+  const data = await getList(ctx.api, true);
+  if (ctx.stale()) return;
+  if (ctx.wide && data.requests.length) return location.replace(`#/desk/${data.requests[0].id}`);
+  main.className = "";
+  main.replaceChildren(...deskList(data, ctx, null));
+  window.scrollTo(0, 0);
+}
+
+// ---- one request
+
+async function one(main, { case_id }, ctx) {
+  const { api, h } = ctx;
+  clearInterval(refresh);
+  const id = case_id;
+  const [got, listData] = await Promise.all([api("GET", `/desk/${encodeURIComponent(id)}`), ctx.wide ? getList(api) : null]);
+  if (ctx.stale()) return;
+  let data = got;
+  let mode = sessionStorage.getItem(`${TABS}.${id}`) || "tenant";
+  if (!SIDES[mode]) mode = "tenant";
+  const photos = new Map();   // n -> data, once loaded
+  const content = h("div", { class: "case desk" });
+  const notice = h("p", { class: "desk-notice", role: "status", "aria-live": "polite" });
+  let dock = null;
+  const busy = () => content.querySelector(".call, .give-back .buttons");   // a form open on the page: don't draw over it
+
+  const reload = async () => {
+    try {
+      const fresh = await api("GET", `/desk/${encodeURIComponent(id)}`);
+      if (location.hash !== `#/desk/${id}` || busy()) return;
+      if (JSON.stringify(fresh) !== JSON.stringify(data)) {
+        data = fresh;
+        draw();
+        dock?.people();
+      }
+    } catch (e) {
+      if (e.status === 404) { listCache = null; location.replace("#/desk"); }
+    }
+  };
+
+  function say(text, bad = false) {
+    notice.textContent = text || "";
+    notice.className = `desk-notice${bad ? " bad" : ""}`;
+    notice.setAttribute("role", bad ? "alert" : "status");
+  }
+
+  async function post(path, body) {
+    try {
+      return await api("POST", `/desk/${encodeURIComponent(id)}${path}`, body);
+    } catch (e) {
+      if (e.message !== "signed out") say(e.message, true);
+      return null;
+    }
+  }
+
+  // The people on one side: those a text goes to, and why one can't get it, with "I called them".
+  function people(side) {
+    return h("ul", { class: "desk-people" }, data[side].map((p) => {
+      const li = h("li", { "data-person": p.id }, h("span", { class: "who" }, h("strong", {}, p.name),
+        p.texted && h("button", { type: "button", class: "link small", onclick: () => li.append(callForm(p, li)) }, "I called them")),
+      p.why && h("p", { class: p.texted ? "why" : "muted" }, p.why));
+      return li;
+    }));
+  }
+
+  function callForm(p, li) {
+    li.querySelector(".call")?.remove();
+    const words = h("textarea", { class: "input", rows: 2, maxlength: 2000, "aria-label": `What you and ${first(p.name)} said, optional` });
+    const save = h("button", { type: "button", class: "primary small", onclick: async () => {
+      save.disabled = true;
+      if (await post("/note", { kind: "call", to: p.id, text: words.value })) {
+        say(`Written down: you called ${first(p.name)}.`);
+        form.remove();   // first: while it's open, reload() leaves the page as it is
+        reload();
+      } else save.disabled = false;
+    } }, "Save the call");
+    const form = h("div", { class: "form call" }, h("label", {}, `What you and ${first(p.name)} said, optional`), words,
+      h("div", { class: "buttons" }, save, h("button", { type: "button", class: "link", onclick: () => form.remove() }, "Cancel")));
+    queueMicrotask(() => words.focus());
+    return form;
+  }
+
+  // What they and the operator wrote each other, oldest first.
+  function talk(side) {
+    const byId = new Map(data[side].map((p) => [p.id, p]));
+    const texts = data[side].flatMap((p) => p.texts.map((t) => ({ ...t, person: p })))
+      .sort((a, b) => a.at - b.at || a.id - b.id);
+    if (!texts.length) return h("p", { class: "muted" }, "No texts yet.");
+    return h("div", { class: "talk" }, texts.map((t) => {
+      const who = first(byId.get(t.person.id)?.name);
+      const pics = t.photos ? ` (${t.photos} ${t.photos === 1 ? "photo" : "photos"})` : "";
+      if (t.kind === "from") {
+        const answer = !t.apollo && h("button", { type: "button", class: "link small", onclick: async (e) => {
+          const button = e.currentTarget;
+          button.disabled = true;
+          const out = await post("/let-apollo", { log_id: t.id });
+          if (out) { say(out.done); reload(); } else button.disabled = false;
+        } }, "Let Apollo answer");
+        return h("div", { class: "msg" }, h("span", { class: "by" }, `${who}, ${clock(t.at)}`),
+          h("p", { class: "bubble" }, t.text + pics), t.apollo ? h("span", { class: "by" }, "Apollo answers this one too.") : answer);
+      }
+      const what = { to: `To ${who}, ${clock(t.at)}`, sending: `To ${who}, ${clock(t.at)}. Nobody knows whether it arrived. `
+        + "Ask before you send it again.", unsent: `To ${who}, ${clock(t.at)}. It didn't reach them. Call them.` }[t.kind];
+      return h("div", { class: `msg ours${t.kind === "to" ? "" : " trouble"}` }, h("p", { class: "bubble" }, t.text), h("span", { class: "by" }, what));
+    }));
+  }
+
+  function notes() {
+    if (!data.notes.length) return h("p", { class: "muted" }, "No notes yet. Notes stay on the Desk: they're never texted.");
+    return h("ul", { class: "notes" }, data.notes.map((n) => h("li", {},
+      h("span", { class: "words" }, n.kind === "call" ? [h("strong", {}, `Called ${first(n.to)}`), n.text && `: ${n.text}`] : n.text),
+      h("span", { class: "by" }, `${n.by}, ${clock(n.at)}`))));
+  }
+
+  function draw() {
+    const r = data.request;
+    const facts = h("dl", { class: "facts" },
+      h("dt", {}, "Due"), h("dd", {}, due(h, r, "By"), r.urgent && r.late && h("span", {}, "Nobody reached yet")),
+      !r.urgent && [h("dt", {}, "Landlord"), h("dd", {}, r.answered ? "Has heard from you" : "Hasn't heard from you yet")],
+      h("dt", {}, "Property"), h("dd", {}, [r.property.name, r.property.address].filter(Boolean).join(", ")),
+      r.location && [h("dt", {}, "Where"), h("dd", {}, r.location)],
+      h("dt", {}, "Request"), h("dd", {}, `#${r.id}, reported ${clock(r.created)}`),
+      h("dt", {}, "Handed over"), h("dd", {}, clock(r.taken)));
+    const said = data.words ? [data.words] : (r.details || "").split("\n").map((s) => s.trim()).filter(Boolean);
+    const pics = data.photos.length > 0 && h("div", { class: "photos" }, data.photos.map((n) => photos.has(n)
+      ? h("img", { src: `data:image/jpeg;base64,${photos.get(n)}`, alt: `The tenant's photo ${n}`,
+        onclick: (e) => e.currentTarget.classList.toggle("big") })
+      : h("span", { class: "slot" }, `Photo ${n}`)));
+    const showNotes = sessionStorage.getItem(`${TABS}.notes`) === "1";
+    const homeNotes = data.home_notes.length > 0 && h("section", {},
+      h("button", { type: "button", class: "done-toggle", "aria-expanded": String(showNotes), onclick: () => {
+        sessionStorage.setItem(`${TABS}.notes`, showNotes ? "0" : "1");
+        draw();
+      } }, h("span", {}, "The home's notes ", h("span", { class: "n" }, data.home_notes.length))),
+      showNotes && data.home_notes.map((s) => h("div", { class: "home-note" },
+        h("h3", {}, s.heading),   // a staff-only one says so itself ("Staff only: ...")
+        s.text.split("\n").filter((l) => l.trim()).map((l) => h("p", {}, l)))));
+    const tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Who" }, Object.entries(SIDES).map(([key, label]) => h("button", {
+      type: "button", role: "tab", "aria-selected": String(mode === key), onclick: () => {
+        if (mode === key) return;
+        mode = key;
+        sessionStorage.setItem(`${TABS}.${id}`, key);
+        draw();
+        newDock();
+      } }, label, key === "notes" && data.notes.length > 0 && [" ", h("span", { class: "n" }, data.notes.length)])));
+    content.replaceChildren(...[
+      h("a", { class: "link back phone-only", href: "#/desk" }, "All requests"),
+      h("h1", {}, r.summary),
+      facts,
+      h("div", { class: "case-tools" }, backButton()),
+      said.length > 0 && h("section", {}, h("h2", {}, "What the tenant reported"), said.map((s) => h("p", { class: "bubble" }, s)), pics),
+      !said.length && pics && h("section", {}, h("h2", {}, "The tenant's photos"), pics),
+      homeNotes,
+      data.next_steps.length > 0 && h("section", { class: "ruled" }, h("h2", {}, "Apollo's next steps"),
+        data.next_steps.map((line) => h("p", {}, line))),
+      h("section", { class: "ruled desk-tabs" }, tabs, h("div", { role: "tabpanel" },
+        mode === "notes" ? notes() : [people(mode), talk(mode)]))].filter(Boolean));
+  }
+
+  // Back: two presses, the second says what happens.
+  function backButton() {
+    const box = h("div", { class: "give-back" });
+    const ask = () => box.replaceChildren(h("p", {}, `Give #${data.request.id} back? The landlord and the tenant are texted that it's the `
+      + "landlord's again, and you can't text them about it from here any more."),
+    h("div", { class: "buttons" }, h("button", { type: "button", class: "primary small", onclick: async (e) => {
+      e.currentTarget.disabled = true;
+      const out = await post("/back", {});
+      if (!out) return ask();
+      listCache = null;
+      box.replaceChildren(h("p", { class: "done-msg", role: "status" }, out.done));
+      setTimeout(() => { if (location.hash === `#/desk/${id}`) location.hash = "#/desk"; }, 2500);
+    } }, "Yes, give it back"), h("button", { type: "button", class: "link", onclick: () => draw() }, "Cancel")));
+    box.append(h("button", { type: "button", class: "link small", onclick: ask }, "Give it back to the landlord"));
+    return box;
+  }
+
+  // ---- the box at the bottom: a text to the tenant or the landlord, or a note
+
+  function newDock() {
+    const old = dock?.node;
+    dock = mode === "notes" ? noteDock() : textDock(mode);
+    if (old) old.replaceWith(dock.node);
+    else page.append(dock.node);
+    keyboard(dock.node);
+    fit(page, dock.node);
+    say("");
+  }
+
+  function noteDock() {
+    const draft = load(id, "notes");
+    const box = h("textarea", { id: "desk-text", rows: 1, maxlength: 2000, placeholder: "Write a note for the Desk" });
+    box.value = draft.text;
+    const save = h("button", { type: "button", class: "primary" }, "Save note");
+    box.addEventListener("input", () => { grow(box); keep(id, "notes", { text: box.value }); });
+    save.addEventListener("click", async () => {
+      if (!box.value.trim()) return;
+      save.disabled = true;
+      if (await post("/note", { kind: "note", text: box.value })) {
+        keep(id, "notes", { text: "" });
+        box.value = "";
+        grow(box);
+        say("Note saved.");
+        reload();
+      }
+      save.disabled = false;
+    });
+    const node = h("div", { class: "desk-dock" }, notice, h("div", { class: "desk-in" },
+      h("label", { class: "vh", for: "desk-text" }, "A note"), box, save));
+    queueMicrotask(() => grow(box));
+    return { node, people: () => {} };
+  }
+
+  function textDock(side) {
+    let draft = load(id, side);
+    let shown = null;   // the preview: exactly what they'll read
+    const box = h("textarea", { id: "desk-text", rows: 1, maxlength: 1600 });
+    box.value = draft.text;
+    const ahead = h("div", { class: "ahead" });
+    const go = h("button", { type: "button", class: "primary" }, "Preview");
+    const save = () => keep(id, side, draft);
+    const label = h("label", { class: "vh", for: "desk-text" }, "");
+    const reach = () => data[side].filter((p) => p.texted && p.can_text).map((p) => first(p.name));
+    const cant = () => data[side].filter((p) => p.texted && !p.can_text);
+
+    // Who can't get it, and why, before anything is sent: with "I called them", which opens in the list above.
+    const whys = () => cant().map((p) => h("p", { class: "why" }, p.why, " ", h("button", { type: "button", class: "link small",
+      onclick: () => {
+        const li = content.querySelector(`[data-person="${p.id}"]`);
+        li?.querySelector(".who button")?.click();
+        li?.scrollIntoView({ block: "center", behavior: "smooth" });
+      } }, "I called them")));
+
+    function showPeople() {
+      const to = reach();
+      box.placeholder = to.length ? `Text ${names(to)}` : `Text the ${side}`;
+      label.textContent = box.placeholder;
+      if (!shown && !draft.unsure) ahead.replaceChildren(...whys());
+    }
+
+    // What's shown above the box: nothing yet, the preview with Send, or a Send whose answer was lost.
+    function stage() {
+      box.readOnly = Boolean(draft.unsure);
+      if (draft.unsure) {
+        go.textContent = "Send again";
+        go.disabled = false;
+        ahead.replaceChildren(h("p", { class: "why" }, "Apollo didn't say whether this went. Press Send again: if it went, it won't go twice."),
+          h("button", { type: "button", class: "link small quiet", onclick: () => {
+            draft = { text: draft.text };
+            shown = null;   // so it takes a new Preview, after the list shows whether that one may have gone
+            save();
+            stage();
+            reload();
+          } }, "Don't send it"));
+        return;
+      }
+      if (!shown) {
+        go.textContent = "Preview";
+        go.disabled = !box.value.trim();
+        showPeople();
+        return;
+      }
+      const to = reach();
+      go.textContent = to.length ? `Send to ${names(to)}` : "Send";
+      go.disabled = !to.length;
+      ahead.replaceChildren(...[
+        h("span", { class: "label" }, to.length ? `${names(to)} will read` : "Nobody here can get your text"),
+        h("p", { class: "bubble" }, shown),
+        side === "tenant" && shown.includes("$") && h("p", { class: "why" }, "There's a $ in this. Tenants don't see costs: "
+          + "take it out unless you mean them to."),
+        whys(),
+        h("button", { type: "button", class: "link small quiet", onclick: () => { shown = null; stage(); box.focus(); } }, "Change it"),
+      ].flat().filter(Boolean));
+    }
+
+    box.addEventListener("input", () => {
+      grow(box);
+      if (shown) shown = null;
+      draft.text = box.value;
+      save();
+      stage();
+    });
+
+    async function preview() {
+      go.disabled = true;
+      say("");
+      const out = await post("/text", { to: side, text: box.value, send: false });
+      if (out && box.value === draft.text) shown = out.text;
+      stage();
+    }
+
+    async function send() {
+      if (!draft.key) draft.key = newKey();
+      draft.text = box.value;
+      draft.unsure = true;   // until the route answers
+      save();
+      go.disabled = true;
+      say("");
+      let out = null;
+      try {
+        out = await api("POST", `/desk/${encodeURIComponent(id)}/text`, { to: side, text: draft.text, send: true, key: draft.key });
+      } catch (e) {
+        if (e.message === "signed out") return;
+        if (DEFINITE.includes(e.status)) {
+          draft = { text: draft.text };   // it said no: a new Send gets a new key
+          shown = null;
+          say(e.message, true);
+        } else {
+          say(e.message, true);
+        }
+        save();
+        stage();
+        return;
+      }
+      draft = { text: "" };
+      save();
+      shown = null;
+      box.value = "";
+      grow(box);
+      say(out.done);
+      stage();
+      reload();
+    }
+
+    go.addEventListener("click", () => (draft.unsure || shown ? send() : preview()));
+    box.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !go.disabled) go.click();
+    });
+    stage();
+    const node = h("div", { class: "desk-dock" }, notice, ahead, h("div", { class: "desk-in" }, label, box, go));
+    queueMicrotask(() => grow(box));
+    return { node, people: () => { if (!shown && !draft.unsure) showPeople(); } };
+  }
+
+  const page = h("div", { class: "desk-page" }, content);
+  draw();
+  newDock();
+  if (ctx.wide) {
+    const listPane = main.querySelector(".pane-list");
+    const scroll = listPane ? listPane.scrollTop : 0;
+    main.className = "split";
+    const pane = h("nav", { class: "pane-list", "aria-label": "Desk" }, ...deskList(listData, ctx, id));
+    main.replaceChildren(pane, h("div", { class: "pane-content" }, page));
+    pane.scrollTop = scroll;
+  } else {
+    main.className = "";
+    main.replaceChildren(page);
+    window.scrollTo(0, 0);
+  }
+
+  // Photos come after the page: they're large.
+  if (data.photos.length) {
+    api("GET", `/desk/${encodeURIComponent(id)}/photos`).then((out) => {
+      for (const p of out.photos) photos.set(p.n, p.data);
+      if (location.hash === `#/desk/${id}` && !busy()) draw();
+    }).catch(() => {});
+  }
+  // New texts show up while it's open: looked for every 20 seconds, and when the page comes back into view.
+  refresh = setInterval(() => {
+    if (location.hash !== `#/desk/${id}`) return clearInterval(refresh);
+    if (document.visibilityState === "visible") reload();
+  }, 20000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && location.hash === `#/desk/${id}`) reload();
+  }, { once: true });
+}
+
+function grow(box) {
+  box.style.height = "auto";
+  box.style.height = `${Math.min(box.scrollHeight + 2, 140)}px`;
+}
+
+// On a phone the box sits at the bottom, above the keyboard when it's open (the visual viewport), and the page leaves room for it.
+function keyboard(node) {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  let shown = false;
+  const place = () => {
+    if (!node.isConnected) {   // not on the page yet, or gone from it
+      if (shown) { vv.removeEventListener("resize", place); vv.removeEventListener("scroll", place); }
+      return;
+    }
+    shown = true;
+    const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    node.style.bottom = matchMedia("(min-width: 900px)").matches ? "" : `${covered}px`;
+  };
+  vv.addEventListener("resize", place);
+  vv.addEventListener("scroll", place);
+  requestAnimationFrame(place);
+}
+
+function fit(page, dock) {
+  new ResizeObserver(() => {
+    page.style.paddingBottom = matchMedia("(min-width: 900px)").matches ? "" : `${dock.offsetHeight + 16}px`;
+  }).observe(dock);
+}
+
+export default {
+  id: "desk",
+  routes: { desk: list, "desk/{case_id}": one },
+  menuOf: () => "desk",
+  badge: async ({ api }) => (await getList(api)).requests.filter((r) => r.waiting_on === "you").length,
+};

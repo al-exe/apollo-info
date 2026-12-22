@@ -412,7 +412,12 @@ async function start(who) {
   document.body.classList.remove("signed-out");
   for (const m of me.modules) {
     if (!/^[a-z_]+$/.test(m.id) || loaded.has(m.id)) continue;
-    loaded.set(m.id, (await import(`./modules/${m.id}.js?v=22`)).default);
+    try {
+      loaded.set(m.id, (await import(`./modules/${m.id}.js?v=23`)).default);
+    } catch (e) {
+      // A module the server lists that this page can't load (the server is newer than the page) is left out, not the whole menu.
+      console.error(`The ${m.id} module didn't load, so it's left out of the menu.`, e);
+    }
   }
   menu.replaceChildren(...me.modules.filter((m) => loaded.has(m.id)).map((m) =>
     h("a", { href: `#/${Object.keys(loaded.get(m.id).routes)[0]}`, "data-module": m.id }, m.label,
@@ -498,7 +503,7 @@ window.addEventListener("storage", (e) => { if (e.key === demo.KEY || e.key === 
 (async () => {
   if (!localStorage.getItem(TOKEN)) return signInPage();
   try {
-    start(await call("GET", "/me"));
+    await start(await call("GET", "/me"));
   } catch (e) {
     if (e.message !== "signed out") show(h("p", { class: "error page-error", role: "alert" }, e.message));
   }

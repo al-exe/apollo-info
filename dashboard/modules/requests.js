@@ -275,6 +275,7 @@ function statusForm(data, ctx, reload) {
   const words = h("input", { id: "said", class: "input", maxlength: 600, autocomplete: "off",
     placeholder: "e.g. Thursday, 10 AM" });
   const reads = h("p", { class: "reads", id: "reads" }, "…");
+  const back = h("p", { class: "note-text", hidden: true });   // a request with an operator: saving makes it the landlord's again
   const error = h("p", { class: "error", role: "alert" });
   const send = h("button", { type: "button", class: "primary", disabled: true }, `Send to ${tenant}`);
   const choices = h("fieldset", { class: "choices" }, h("legend", { class: "vh" }, "Status"),
@@ -290,13 +291,15 @@ function statusForm(data, ctx, reload) {
     choices,
     h("label", { for: "said" }, `Words for ${tenant}, optional`), words,
     h("span", { class: "label" }, `${tenant} will read`),
-    reads, send, error);
+    reads, back, send, error);
 
-  // What the tenant would read comes from the texting service itself (send: false), so it's exactly what's sent.
-  function preview() {
+  // What the tenant would read comes from the texting service itself (send: false), so it's exactly what's sent. Its `back`
+  // says whether saving takes the request back from an Apollo remote operator, and the Save says the same, so one handed over
+  // since is refused (409) and previewed again.
+  function preview(keepError = false) {
     ready = null;
     send.disabled = true;
-    error.textContent = "";
+    if (!keepError) error.textContent = "";
     clearTimeout(timer);
     timer = setTimeout(async () => {
       const mine = ++asked;
@@ -305,6 +308,8 @@ function statusForm(data, ctx, reload) {
         if (mine !== asked) return;
         ready = out;
         reads.textContent = out.tenant;
+        back.textContent = out.back ? out.back_text : "";
+        back.hidden = !out.back;
         send.disabled = false;
       } catch (e) {
         if (mine !== asked || e.message === "signed out") return;
@@ -320,11 +325,14 @@ function statusForm(data, ctx, reload) {
     send.disabled = true;
     error.textContent = "";
     try {
-      const out = await api("POST", `/requests/${r.id}/status`, { status: pick, said: words.value, send: true });
+      const out = await api("POST", `/requests/${r.id}/status`, { status: pick, said: words.value, send: true,
+        back: ready.back === true });
       form.replaceChildren(h("p", { class: "done-msg", role: "status" }, out.done || "Sent."));
       setTimeout(() => { form.closeSheet?.(); reload(); }, 1200);
     } catch (e) {
-      if (e.message !== "signed out") error.textContent = e.message;
+      if (e.message === "signed out") return;
+      error.textContent = e.message;
+      if (e.status === 409) return preview(true);
       send.disabled = false;
     }
   });
