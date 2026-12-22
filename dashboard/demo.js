@@ -4,7 +4,7 @@
 // The answers follow bot/dashboard/modules/requests.py and knowledge.py in the apollo repo, and the tenant's status text
 // bot.py's _status_message: keep them in step when those change. What's changed stays on this device until Reset.
 
-const KEY = "apollo.dashboard.demo";
+export const KEY = "apollo.dashboard.demo";
 export const ROLES = { admin: "Admin", landlord: "Landlord", operator: "Operator" };
 const STATUSES = ["new", "in progress", "scheduled", "on the way", "done"];
 const EDITORS = ["admin", "landlord"];
@@ -53,14 +53,14 @@ function seed() {
     ({ id, home, summary, location, reporter, status, priority, created: now - ago, changed: now - (changedAgo ?? ago),
       details, answered: status !== "new", notes: [], next_steps: [] });
   const cases = [
-    c(1007, "elm", "Gas smell in the kitchen", "kitchen", "Lee Park", "new", "emergency", 6 * min,
+    c(107, "elm", "Gas smell in the kitchen", "kitchen", "Lee Park", "new", "emergency", 6 * min,
       "It smells like gas in the kitchen. The stove is off."),
-    c(1001, "maple", "AC stopped working this afternoon and it's really hot", "living room", "Pat Tenant", "new", "urgent", 25 * min,
+    c(101, "maple", "AC stopped working this afternoon and it's really hot", "living room", "Pat Tenant", "new", "urgent", 25 * min,
       "The AC stopped working this afternoon and it's really hot in here. It's Friday, so can someone come before the weekend?"),
-    c(1006, "oak", LONG, "laundry room", "Sam Ortiz-Villanueva", "new", "routine", day + hour, `${LONG}.`),
-    c(1004, "maple", "Toilet not flushing", "bathroom", "Pat Tenant", "scheduled", "routine", 2 * day, "The toilet won't flush.", 3 * hour),
-    c(1003, "elm", "Fridge door not closing", "kitchen", "Lee Park", "in progress", "routine", 3 * day, "The fridge door won't close.", 5 * hour),
-    c(1002, "oak", "Bathroom fan rattles when it's on", "bathroom", "Sam Ortiz-Villanueva", "done", "routine", 6 * day, "The fan rattles.", 4 * day),
+    c(106, "oak", LONG, "laundry room", "Sam Ortiz-Villanueva", "new", "routine", day + hour, `${LONG}.`),
+    c(104, "maple", "Toilet not flushing", "bathroom", "Pat Tenant", "scheduled", "routine", 2 * day, "The toilet won't flush.", 3 * hour),
+    c(103, "elm", "Fridge door not closing", "kitchen", "Lee Park", "in progress", "routine", 3 * day, "The fridge door won't close.", 5 * hour),
+    c(102, "oak", "Bathroom fan rattles when it's on", "bathroom", "Sam Ortiz-Villanueva", "done", "routine", 6 * day, "The fan rattles.", 4 * day),
   ];
   cases[0].next_steps = ["Call Lee now and make sure everyone is out."];
   cases[1].next_steps = ["Most likely AC unit failure or thermostat issue.",

@@ -20,6 +20,7 @@ const themeButton = document.getElementById("theme");
 const HOMES = "apollo.dashboard.homes";
 let me = null;     // who the page is drawn for: in demo mode, the admin as the role they chose
 let real = null;   // who is really signed in (/me): only this decides whether demo mode and the home picker are offered
+let gen = 0;       // goes up whenever who or what the page shows changes: a page drawn before may call nothing after
 const loaded = new Map();
 
 export function h(tag, attrs = {}, ...children) {
@@ -67,6 +68,7 @@ function show(...nodes) {
 // Every call the modules make. In demo mode (a real admin only) the made-up homes in demo.js answer, and nothing
 // reaches Apollo's server. The admin's home picker then narrows what the lists show.
 export async function api(method, path, body) {
+  const mine = gen;
   if (inDemo()) {
     const { status, data } = demo.answer(method, path, body, me.user);
     if (status >= 400) {
@@ -77,7 +79,9 @@ export async function api(method, path, body) {
     }
     return narrow(method, path, data);
   }
-  return narrow(method, path, await call(method, path, body));
+  const data = await call(method, path, body);
+  if (mine !== gen) throw new Error("signed out");   // a real answer that arrived after a switch: shown nowhere
+  return narrow(method, path, data);
 }
 
 async function call(method, path, body) {
@@ -140,7 +144,9 @@ function loadGoogle() {
 // Two ways in: Google's button, and for someone without a Google account, a 6-digit code sent to their email. The
 // API says which are set up (GET /signin); either way, only emails on Apollo's access list get in.
 async function signInPage(message = "") {
-  me = null;
+  me = real = null;
+  gen += 1;
+  drawStrip();
   menu.hidden = true;
   whoBox.hidden = true;
   document.body.classList.add("signed-out");
@@ -152,7 +158,7 @@ async function signInPage(message = "") {
   show(section);
   let ways = { google: Boolean(config.googleClientId), email: false };
   try {
-    ways = await api("GET", "/signin");
+    ways = await call("GET", "/signin");
   } catch (e) {
     error.textContent = e.message;
   }
@@ -184,7 +190,7 @@ function emailStep(box, error, only, email = "") {
     error.textContent = "";
     send.disabled = true;
     try {
-      await api("POST", "/signin/code", { email: input.value });
+      await call("POST", "/signin/code", { email: input.value });
       codeStep(box, error, only, input.value.trim());
     } catch (e) {
       error.textContent = e.message;
@@ -200,7 +206,7 @@ function codeStep(box, error, only, email) {
   const again = h("button", { type: "button", class: "link small", onclick: async () => {
     error.textContent = "";
     try {
-      await api("POST", "/signin/code", { email });
+      await call("POST", "/signin/code", { email });
       sent.textContent = `A new code is on its way to ${email}, if it has access. Codes sent before it stop working.`;
     } catch (e) {
       error.textContent = e.message;
@@ -213,7 +219,7 @@ function codeStep(box, error, only, email) {
     error.textContent = "";
     go.disabled = true;
     try {
-      signedIn(await api("POST", "/signin", { email, code: input.value }));
+      signedIn(await call("POST", "/signin", { email, code: input.value }));
     } catch (e) {
       error.textContent = e.message;
       go.disabled = false;
@@ -237,7 +243,7 @@ async function googleButton(button, error) {
     callback: async ({ credential }) => {
       error.textContent = "";
       try {
-        signedIn(await api("POST", "/signin", { credential }));
+        signedIn(await call("POST", "/signin", { credential }));
       } catch (e) {
         error.textContent = e.message;
       }
@@ -253,8 +259,6 @@ async function signOut() {
     await call("POST", "/signout");
   } catch {}
   demo.leave();
-  real = me = null;
-  drawStrip();
   localStorage.removeItem(TOKEN);
   window.google?.accounts?.id?.disableAutoSelect();
   location.hash = "";
@@ -296,17 +300,19 @@ function narrow(method, path, data) {
   return out;
 }
 
-// Something changed who or what the page shows: draw it all again.
+// Something changed who or what the page shows: draw it all again. A request or home that was open may not be there
+// any more (demo and real ones differ, or it isn't among the homes picked): back to the list, which opens one that is.
 function redraw({ keepMenu = false } = {}) {
+  gen += 1;
   for (const mod of loaded.values()) mod.forget?.();
+  if (!real) return;   // signed out: the sign-in page stays
+  const back = { requests: "#/cases", knowledge: "#/knowledge" }[location.hash.match(/^#\/(requests|knowledge)\/./)?.[1]];
+  if (keepMenu) keepWhoUntil = Date.now() + 2000;   // the list may move on to one of its own pages: the menu stays open
+  else show(h("p", { class: "loading" }, "Loading…"));
+  if (back) location.replace(back);   // its hashchange also closes any open sheet (a note, a status change)
   if (keepMenu) {
     badges();
-    // A request or home that was open may not be among those picked now: back to the list, which opens one that is.
-    const back = { requests: "#/cases", knowledge: "#/knowledge" }[location.hash.match(/^#\/(requests|knowledge)\/./)?.[1]];
-    if (back) {
-      keepWho = true;
-      location.replace(back);
-    } else route({ keepMenu });
+    if (!back) route({ keepMenu });
   } else start(real);
 }
 
@@ -359,7 +365,7 @@ function adminControls() {
 // ---- who's signed in: their first name, and a menu with sign-out
 
 let whoWired = false;
-let keepWho = false;   // the next route leaves the name menu open (the home picker moved the page)
+let keepWhoUntil = 0;   // till then, moving the page leaves the name menu open (the home picker moved it)
 function drawWho(user) {
   const name = user.name || user.email;
   const role = { admin: "Admin", operator: "Apollo's team", landlord: "Landlord" }[user.role] || "";
@@ -400,6 +406,7 @@ export function setBadge(id, n) {
 // `who` is the real /me answer; the page is drawn for shown(): the same, or in demo the role chosen.
 async function start(who) {
   real = who;
+  gen += 1;
   if (demo.isOn() && !isAdmin()) demo.leave();   // someone else signed in on this device
   me = shown();
   document.body.classList.remove("signed-out");
@@ -423,8 +430,12 @@ function badges() {
   }
 }
 
+// A page's calls go through its own ctx: after any switch (demo on or off, See as, Reset, homes, sign-out) they're
+// refused, so a page still on screen from before can't send anything to the wrong place (the real server, a real case).
 function ctx() {
-  return { api, h, icon, me, setBadge, wide: wide.matches };
+  const mine = gen;
+  const guarded = (method, path, body) => (mine === gen ? api(method, path, body) : Promise.reject(new Error("signed out")));
+  return { api: guarded, h, icon, me, setBadge, wide: wide.matches };
 }
 
 function match(pattern, path) {
@@ -449,8 +460,7 @@ function closeWho() {
 
 async function route(opts) {
   if (!me) return;
-  if (!opts?.keepMenu && !keepWho) closeWho();
-  keepWho = false;
+  if (!opts?.keepMenu && Date.now() > keepWhoUntil) closeWho();
   const mine = ++routing;
   const path = location.hash.replace(/^#\/?/, "");
   for (const [id, mod] of loaded) {
@@ -482,6 +492,8 @@ async function route(opts) {
 const wide = window.matchMedia("(min-width: 900px)");
 wide.addEventListener("change", route);
 window.addEventListener("hashchange", route);
+// Demo mode turned on or off in another tab: this one follows.
+window.addEventListener("storage", (e) => { if (e.key === demo.KEY || e.key === null) redraw(); });
 
 (async () => {
   if (!localStorage.getItem(TOKEN)) return signInPage();
