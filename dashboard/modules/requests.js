@@ -1,6 +1,7 @@
 // Cases: every request at the properties you may see, in one list (Needs you, Moving, Done), and one case.
-// The "Line B" design (Alex, 2026-12-18): hairline rows, status as periwinkle words, red only for Emergency. On a
-// computer the list sits on the left and the case on the right, with Change status in a column beside it. The API
+// The refresh (Alex, 2026-12-21): each case a card, an emergency red, the open one blue; the case itself a card with
+// the facts in a strip and Apollo's next step in a blue box. On a computer the list sits on the left and the case on
+// the right, with Change status in a box beside it. The API
 // half is bot/dashboard/modules/requests.py in the apollo repo, which decides who sees and changes what; nothing here
 // is a security check.
 //
@@ -46,11 +47,11 @@ const emergency = (c) => c.priority === "emergency";
 
 // ---- the list
 
-// A status as words: periwinkle, or red with its dot for an emergency.
+// A status as a word, in red for an emergency that nobody has moved yet.
 function statusWord(h, c) {
-  return emergency(c) && c.status === "new" ? h("span", { class: "status alert" }, "Emergency")
-    : h("span", { class: "status" }, cap(c.status));
+  return h("span", { class: `status${emergency(c) && isNew(c) ? " alert" : ""}` }, cap(c.status));
 }
+const needYou = (n) => (n === 1 ? "1 needs you" : `${n} need you`);
 
 function caseList(data, ctx, current, redraw) {
   const { h } = ctx;
@@ -63,15 +64,12 @@ function caseList(data, ctx, current, redraw) {
   ctx.setBadge("requests", data.cases.filter(isNew).length);
   const here = (c) => (String(c.id) === String(current) ? "true" : null);
   const showDone = sessionStorage.getItem("apollo.dashboard.cases.done") === "1";
-  const where = (c) => [cap(c.location), c.reporter && `reported by ${first(c.reporter)}`].filter(Boolean).join(", ");
-
-  // One row: what's wrong and where it stands, then the property (and on a phone, where and who) and when.
-  const row = (c, detail, at) => h("a", { class: "row", href: `#/requests/${c.id}`, "aria-current": here(c) },
-    h("span", { class: "top" }, h("strong", {}, c.summary), statusWord(h, c)),
-    h("span", { class: "sub" }, h("span", {}, h("span", {}, c.property.name), detail && h("span", { class: "phone-only" }, detail)),
-      h("span", {}, age(at))));
-  const group = (title, list, rows) => h("section", { class: "group" },
-    h("h2", {}, title, " ", h("span", { class: "n" }, list.length)), h("div", { class: "rows" }, rows));
+  // One card: what's wrong (and Emergency), then where it stands, the property and when.
+  const alarm = (c) => emergency(c) && isNew(c);
+  const row = (c, at) => h("a", { class: `row${alarm(c) ? " alert" : ""}`, href: `#/requests/${c.id}`, "aria-current": here(c) },
+    h("span", { class: "top" }, h("strong", {}, c.summary), alarm(c) && h("span", { class: "pill alert" }, "Emergency")),
+    h("span", { class: "sub" }, statusWord(h, c), h("span", {}, c.property.name), h("span", {}, age(at))));
+  const group = (title, rows) => h("section", { class: "group" }, h("h2", {}, title), h("div", { class: "rows" }, rows));
 
   const filters = data.properties.length > 1 && data.cases.length > 0 && h("div", { class: "filters", role: "group",
     "aria-label": "Property" }, [{ id: "all", name: "All" }, ...data.properties].map((p) => h("button", { type: "button",
@@ -82,16 +80,19 @@ function caseList(data, ctx, current, redraw) {
       ? "Nothing needs you. When a tenant texts Apollo, their case shows up here."
       : "No properties yet. Ask Apollo's admin if that's wrong."))];
   }
-  return [h("div", { class: "page" }, h("h1", {}, "Cases"), filters,
-    needs.length > 0 && group("Needs you", needs, needs.map((c) => row(c, where(c), c.created))),
-    moving.length > 0 && group("Moving", moving, moving.map((c) => row(c, "", c.changed))),
+  const title = h("div", { class: "title" }, h("h1", {}, "Cases"),
+    needs.length > 0 && h("span", {}, needYou(needs.length)), moving.length > 0 && h("span", {}, `${moving.length} moving`));
+  return [h("div", { class: "page" }, title, filters,
+    needs.length > 0 && group("Needs you", needs.map((c) => row(c, c.created))),
+    moving.length > 0 && group("Moving", moving.map((c) => row(c, c.changed))),
     !needs.length && !moving.length && h("p", { class: "empty" }, "Nothing needs you, and nothing is in progress."),
     done.length > 0 && h("section", { class: "group" },
-      h("button", { type: "button", class: "done-toggle", "aria-expanded": String(showDone), onclick: () => {
-        sessionStorage.setItem("apollo.dashboard.cases.done", showDone ? "0" : "1");
-        redraw();
-      } }, h("span", {}, "Done ", h("span", { class: "n" }, done.length))),
-      showDone && h("div", { class: "rows open" }, done.map((c) => row(c, "", c.changed)))))];
+      h("div", { class: "group-head" }, h("h2", {}, "Done"),
+        h("button", { type: "button", class: "link small", "aria-expanded": String(showDone), onclick: () => {
+          sessionStorage.setItem("apollo.dashboard.cases.done", showDone ? "0" : "1");
+          redraw();
+        } }, showDone ? "Hide" : `Show ${done.length}`)),
+      showDone && h("div", { class: "rows open" }, done.map((c) => row(c, c.changed)))))];
 }
 
 // The first case to open on a computer: what needs you, else what's moving, else the latest done.
