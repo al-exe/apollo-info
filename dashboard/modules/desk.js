@@ -331,8 +331,10 @@ async function one(main, { case_id }, ctx) {
         ahead.replaceChildren(h("p", { class: "why" }, "Apollo didn't say whether this went. Press Send again: if it went, it won't go twice."),
           h("button", { type: "button", class: "link small quiet", onclick: () => {
             draft = { text: draft.text };
+            shown = null;   // so it takes a new Preview, after the list shows whether that one may have gone
             save();
             stage();
+            reload();
           } }, "Don't send it"));
         return;
       }
