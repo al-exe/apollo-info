@@ -1,7 +1,7 @@
 // Properties: what Apollo knows about each home, which it tells tenants who ask. The design's "tell Apollo, it sorts the
-// details" (Alex, 2026-12-17), drawn in "Line B" (Alex, 2026-12-18): a box for the landlord to add, change or remove
+// details" (Alex, 2026-12-17), in the refresh's look (Alex, 2026-12-21): a box for the landlord to add, change or remove
 // details in their own words (at the bottom on a phone, at the top on a computer). Each heading is one block of text,
-// editable by hand, never deleted by hand (Alex, 2026-12-17). Apollo adds to a section, or changes the words it quotes;
+// editable by hand, never deleted by hand (Alex, 2026-12-17), in a card of its own (two columns on a computer). Apollo adds to a section, or changes the words it quotes;
 // what it would change or take out is shown first and waits for a yes. "Undo last edit" is always there while there's
 // one to undo, and again for the one before. On a computer the properties are listed on the left.
 //
@@ -108,9 +108,9 @@ async function doc(main, { pid }, ctx) {
     if (banner.kind === "confirm") {
       return h("div", { class: "status-line warn", role: "alert" }, h("p", {}, h("strong", {}, banner.text)),
         h("div", { class: "changes" }, banner.parts.map((c) => h("div", { class: "change" },
-          c.was && h("p", { class: "was" }, h("span", { class: "vh" }, "Now: "), c.was),
-          c.now ? h("p", { class: "now" }, h("span", { class: "vh" }, "Will say: "), c.now)
-            : h("p", { class: "now gone" }, "Taken out")))),
+          c.was && h("p", { class: "was" }, h("span", { class: "k" }, "Now"), h("span", {}, c.was)),
+          c.now ? h("p", { class: "now" }, h("span", { class: "k" }, "Will say"), h("span", {}, c.now))
+            : h("p", { class: "now gone" }, h("span", { class: "k" }, "Will say"), h("span", {}, "Taken out"))))),
         h("div", { class: "buttons" },
           h("button", { type: "button", class: "primary small", onclick: () => banner.retry() }, banner.del ? "Yes, delete" : "Yes, save"),
           h("button", { type: "button", class: "link", onclick: () => { banner = null; draw(); } }, "Cancel")));
@@ -147,9 +147,9 @@ async function doc(main, { pid }, ctx) {
 
   function draw() {
     const can = d.can_edit;
-    const sections = d.sections.map((s, si) => h("section", { class: `sec${fresh === si ? " fresh" : ""}` },
+    const sections = d.sections.map((s, si) => h("section", { class: `sec${s.staff_only ? " staff" : ""}${fresh === si ? " fresh" : ""}` },
       h("div", { class: "sec-head" },
-        h("h2", {}, s.heading, s.staff_only && [" ", h("span", { class: "n" }, "Staff only")]),
+        h("h2", {}, s.heading, s.staff_only && h("span", { class: "pill staff" }, "Staff only")),
         can && editing !== si && h("button", { type: "button", class: "link small", "aria-label": `Edit ${s.heading}`,
           onclick: () => { editing = si; fresh = null; draw(); } }, "Edit")),
       editing === si ? sectionEditor(si, s) : h("div", { class: "block" }, s.block.split("\n").map((line) => h("p", {}, line)))));
@@ -196,7 +196,9 @@ async function doc(main, { pid }, ctx) {
   draw();
   // What was saved (with Undo) stays beside the Tell box: above it at the bottom of a phone, below it on a computer.
   const dock = h("div", { class: "dock" }, notice, composer || null);
-  const page = h("div", { class: `props${ctx.wide ? "" : " page"}` }, h("h1", {}, d.name), filters, dock, body);
+  const lead = h("p", { class: "lead" }, "Everything Apollo knows about this home. Tenants are told all of it, except Staff only.");
+  const page = h("div", { class: `props${ctx.wide ? "" : " page"}` }, h("div", { class: "props-head" }, h("h1", {}, d.name), lead),
+    filters, dock, body);
   if (!ctx.wide) new ResizeObserver(() => { page.style.paddingBottom = `${dock.offsetHeight + 32}px`; }).observe(dock);
   if (ctx.wide) {
     const counts = new Map((open?.properties || []).map((p) => [p.id, p.open]));

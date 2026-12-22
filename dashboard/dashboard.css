@@ -196,32 +196,45 @@ textarea.input{resize:vertical;min-height:68px}
   border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
 .status-line:empty{display:none}
 .status-line .link{font-weight:600;font-size:14px}
-.status-line.warn{flex-direction:column;align-items:stretch;gap:8px;padding:12px 0}
+.status-line.warn{flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px;border:1px solid var(--btn);
+  border-radius:10px;background:var(--page)}
 .status-line.warn ul{margin:0;padding-left:18px}
 .status-line.warn .buttons{display:flex;gap:16px;align-items:center}
 .status-line p{margin:0}
 .status-line.last-edit{color:var(--muted)}
-.changes{display:flex;flex-direction:column;gap:10px;margin:2px 0 4px}
-.change{display:flex;flex-direction:column;gap:2px;padding-left:12px;border-left:2px solid var(--line)}
-.change .was{color:var(--muted);text-decoration:line-through}
-.change .now.gone{color:var(--muted);font-size:13px}
-.sec{display:flex;flex-direction:column;gap:4px}
+.status-line.last-edit .link{min-height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:4px;background:var(--page);
+  color:var(--ink);font-size:13.5px}
+.changes{display:flex;flex-direction:column;gap:6px;margin:2px 0 4px}
+.change{display:flex;flex-direction:column;gap:6px}
+.change p{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;line-height:1.45}
+.change .k{font-size:13px;font-weight:600;color:var(--muted);padding-top:1px}
+.change .now .k{color:var(--btn)}
+.change .was>span:last-child{color:var(--muted);text-decoration:line-through}
+.change .now.gone>span:last-child{color:var(--muted)}
+.props-head{display:flex;flex-direction:column;gap:6px}
+.props .lead{font-size:14px;color:var(--muted);line-height:1.45}
+.sec{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--page)}
+.sec.staff{background:var(--bg)}
 .sec-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.sec-head .link{margin:-12px 0}
-.block{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;line-height:1.45;
-  display:flex;flex-direction:column;gap:6px}
+.sec-head h2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15.5px}
+.pill.staff{background:var(--accent-soft);color:var(--accent)}
+.sec-head .link{margin:-12px 0;font-size:14px}
+.block{line-height:1.55;display:flex;flex-direction:column;gap:2px;font-size:14.5px}
 .block p{margin:0;overflow-wrap:anywhere}
-.sec.fresh .block{background:var(--soft);box-shadow:-8px 0 0 var(--soft),8px 0 0 var(--soft)}
+.sec.fresh{border-color:var(--btn);box-shadow:0 0 0 1px var(--btn)}
 .block.editing{display:block}
 .block .hint{font-size:13px;color:var(--muted);margin:0}
 .notice:empty{display:none}
-.sections{display:flex;flex-direction:column;gap:20px}
+.sections{display:flex;flex-direction:column;gap:12px}
 .props{display:flex;flex-direction:column;gap:20px}
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--page);display:flex;flex-direction:column}
-.dock .notice{padding:0 20px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--page);display:flex;flex-direction:column;
+  border-top:1px solid var(--line)}
+.dock .notice{padding:10px 12px 0}
 .dock .status-line{border-bottom:0}
-.tell{display:flex;align-items:center;gap:10px;padding:10px 20px 16px;border-top:1px solid var(--line);background:var(--page)}
-.tell textarea{flex:1;min-height:44px;max-height:120px;border:0;padding:12px 0;font-size:15px;line-height:1.35;background:transparent;
+.tell{display:flex;align-items:flex-end;gap:8px;margin:10px 12px 14px;padding:6px 6px 6px 12px;border:1px solid var(--line2);
+  border-radius:10px;background:var(--page)}
+.tell:focus-within{border-color:var(--btn);box-shadow:0 0 0 1px var(--btn)}
+.tell textarea{flex:1;min-height:44px;max-height:120px;border:0;padding:12px 0;font-size:16px;line-height:1.35;background:transparent;
   color:var(--ink);resize:none}
 .tell textarea:focus{outline:0}
 .tell .primary{min-height:44px;padding:0 16px;font-size:14px}
@@ -269,14 +282,15 @@ textarea.input{resize:vertical;min-height:68px}
     justify-content:center}
   .status-box .choices label:has(input:checked){border:2px solid var(--btn);background:var(--btn-soft);padding:0 11px;font-weight:600}
   .actions{display:none}
-  .props{display:flex;flex-direction:column;gap:24px;padding:32px 32px 48px 48px}
+  .props{display:flex;flex-direction:column;gap:20px;padding:24px 28px 48px 12px}
   .props h1{font-size:28px;letter-spacing:-.04em;line-height:1.1}
-  .props .sections{gap:24px}
-  .dock{position:sticky;top:57px;bottom:auto;padding-top:16px;margin-top:-16px;gap:16px;padding-bottom:8px;margin-bottom:-8px}
+  .props .sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  .dock{position:sticky;top:64px;bottom:auto;padding-top:16px;margin-top:-16px;gap:12px;padding-bottom:8px;margin-bottom:-8px;
+    background:var(--bg);border-top:0}
   .dock .notice{padding:0;order:1}
-  .props .tell{padding:4px 0;border-top:0;border-bottom:1px solid var(--ink);gap:12px}
+  .props .tell{margin:0}
   .props .tell textarea{font-size:16px}
-  .props .status-line{border:0;min-height:0;color:var(--muted)}
+  .props .status-line:not(.warn){border:0;min-height:0;color:var(--muted)}
   .props .status-line.warn{color:var(--ink)}
   .scrim{justify-content:center;align-items:center}
   .sheet{border:1px solid var(--line);width:min(480px,92vw);padding:20px 24px 24px}
