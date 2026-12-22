@@ -120,6 +120,30 @@ h2{font-size:15px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
   font-weight:600;text-align:left;width:100%}
 .done-toggle .n{font-weight:400}
 .empty{padding:20px 18px;border:1px dashed var(--line2);border-radius:8px;color:var(--muted);line-height:1.5}
+.none{font-size:14px;color:var(--muted)}
+
+/* a new landlord's first visit: three numbered steps, then what Apollo does */
+.welcome{display:flex;flex-direction:column;gap:16px}
+.welcome-head{display:flex;flex-direction:column;gap:6px}
+.welcome h2{font-size:22px;font-weight:650;letter-spacing:-.035em;line-height:1.2}
+.welcome .lead{font-size:15px;color:var(--muted);line-height:1.45}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;
+  background:var(--page)}
+.steps>li{display:flex;gap:14px;padding:16px;border-top:1px solid var(--line)}
+.steps>li:first-child{border-top:0}
+.steps .num{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;
+  background:var(--btn-soft);color:var(--btn);font-size:14px;font-weight:650}
+.step{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.step h3{font-size:16px;font-weight:600;letter-spacing:-.02em;line-height:1.3;padding-top:3px;overflow-wrap:anywhere}
+.step p{font-size:14.5px;line-height:1.5;color:var(--muted)}
+.step a.primary{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:4px;text-decoration:none;
+  font-size:15px;font-weight:600}
+.welcome .example{align-self:flex-start;margin:2px 0 0;max-width:100%;padding:9px 13px;border-radius:14px 14px 4px 14px;
+  background:var(--btn);color:var(--bg);font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+.explains{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.explain{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--page)}
+.explain h3{font-size:15px;font-weight:600;letter-spacing:-.02em}
+.explain p{font-size:14px;line-height:1.5;color:var(--muted)}
 
 /* one case: the title and its number, the facts, the tenant's words, Apollo's next step in a blue box */
 .case{display:flex;flex-direction:column;gap:18px;padding:4px 16px 24px}
@@ -272,6 +296,8 @@ textarea.input{resize:vertical;min-height:68px}
   .case-cols>.side{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:16px;align-items:stretch}
   .case .bubble{max-width:100%}
   .case section.ruled p{line-height:1.55}
+  .pane-content>.welcome{max-width:760px;margin:0 28px 48px 12px;padding-top:32px}
+  .welcome h2{font-size:28px;letter-spacing:-.04em}
   .status-box{border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
   .case .status-box>h2{font-size:16px;color:var(--ink);letter-spacing:-.02em}
   .side>.link{align-self:flex-start;margin:-8px 0}

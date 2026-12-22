@@ -76,9 +76,16 @@ function caseList(data, ctx, current, redraw) {
     "aria-pressed": String(pick === p.id), onclick: () => { sessionStorage.setItem(FILTER, p.id); redraw(); } }, p.name)));
 
   if (!data.cases.length) {
-    return [h("div", { class: "page" }, h("h1", {}, "Cases"), h("p", { class: "empty" }, data.properties.length
-      ? "Nothing needs you. When a tenant texts Apollo, their case shows up here."
-      : "No properties yet. Ask Apollo's admin if that's wrong."))];
+    const title = h("h1", {}, "Cases");
+    if (!data.properties.length) {
+      return [h("div", { class: "page" }, title, h("p", { class: "empty" }, "No properties yet. Ask Apollo's admin if that's wrong."))];
+    }
+    const nothing = h("p", { class: "empty" }, "Nothing needs you. When a tenant texts Apollo, their case shows up here.");
+    // On a phone a new landlord's welcome sits under the title; on a computer it fills the right side (cases(), below).
+    if (!ctx.wide) return [h("div", { class: "page" }, title, newLandlord(data, ctx) && welcome(h, data, ctx), nothing)];
+    const none = (name) => h("section", { class: "group" }, h("h2", {}, name), h("p", { class: "none" }, "None yet"));
+    return [h("div", { class: "page" }, title, h("section", { class: "group" }, h("h2", {}, "Needs you"), nothing),
+      none("Moving"), none("Done"))];
   }
   const title = h("div", { class: "title" }, h("h1", {}, "Cases"),
     needs.length > 0 && h("span", {}, needYou(needs.length)), moving.length > 0 && h("span", {}, `${moving.length} moving`));
@@ -95,6 +102,38 @@ function caseList(data, ctx, current, redraw) {
       showDone && h("div", { class: "rows open" }, done.map((c) => row(c, c.changed)))))];
 }
 
+// A new landlord's first visit: homes set up, no cases yet. What to do first, and what Apollo does. The server doesn't say
+// yet whether they've texted JOIN or who has registered, so every step shows (the design's ticks wait for that).
+const newLandlord = (data, ctx) => ctx.me?.user?.role === "landlord" && !data.cases.length && data.properties.length > 0;
+
+function welcome(h, data, ctx) {
+  const first = (ctx.me?.user?.name || "").trim().split(/\s+/)[0];
+  const one = data.properties.length === 1 ? data.properties[0] : null;
+  const step = (n, title, ...body) => h("li", {}, h("span", { class: "num", "aria-hidden": "true" }, String(n)),
+    h("div", { class: "step" }, h("h3", {}, title), ...body));
+  const card = (title, text) => h("div", { class: "explain" }, h("h3", {}, title), h("p", {}, text));
+  return [h("section", { class: "welcome", "aria-labelledby": "welcome-title" },
+    h("div", { class: "welcome-head" }, h("h2", { id: "welcome-title" }, first ? `Welcome, ${first}.` : "Welcome."),
+      h("p", { class: "lead" }, `${one ? `${one.name} is` : "Your homes are"} set up. Three steps get you and your tenants started.`)),
+    h("ol", { class: "steps" },
+      step(1, "Get alerts by text", h("p", {}, "Text JOIN to Apollo from the phone number you gave us. New requests and "
+        + "emergencies then reach you by text, and you can answer them there.")),
+      step(2, `Check what Apollo knows about ${one ? one.name : "your homes"}`,
+        h("p", {}, "Apollo answers your tenants from these details, word for word. We started them from what you told us. "
+          + "Fix anything by telling Apollo in your own words."),
+        h("a", { class: "primary", href: one ? `#/knowledge/${encodeURIComponent(one.id)}` : "#/knowledge" },
+          one ? `Open ${one.name}` : "Open Properties")),
+      step(3, "Add your tenants", h("p", {}, "Text Apollo each tenant's name and number. Then give them the invitation: "
+        + "they join by texting JOIN from that phone."),
+        h("p", { class: "example" }, "add Jane Doe 650-555-1234 as a tenant"))),
+    h("div", { class: "explains" },
+      card("What your tenants get", "One number to text about the home. Apollo asks what's wrong, suggests one safe thing "
+        + "to try, and sends you a request ready to act on. They never pay, and nothing is sent without their YES, except an "
+        + "obvious danger to life."),
+      card("What you'll do here", "Open a request, read your tenant's own words and Apollo's next step, then change its "
+        + "status. Your tenant reads exactly what you see before you press Send.")))];
+}
+
 // The first case to open on a computer: what needs you, else what's moving, else the latest done.
 function topCase(data) {
   const order = (c) => (isNew(c) ? (emergency(c) ? 0 : 1) : MOVING.includes(c.status) ? 2 : 3);
@@ -102,13 +141,21 @@ function topCase(data) {
 }
 
 async function cases(main, params, ctx) {
+  const { h } = ctx;
   const data = await getCases(ctx.api, true);
   if (ctx.stale()) return;
   // On a computer the list is always beside a case, so open the one at the top.
   if (ctx.wide && data.cases.length) return location.replace(`#/requests/${topCase(data).id}`);
   const draw = () => {
-    main.className = "";
-    main.replaceChildren(...caseList(data, ctx, null, draw));
+    const list = caseList(data, ctx, null, draw);
+    if (ctx.wide && newLandlord(data, ctx)) {
+      main.className = "split";
+      main.replaceChildren(h("nav", { class: "pane-list", "aria-label": "Cases" }, ...list),
+        h("div", { class: "pane-content" }, ...welcome(h, data, ctx)));
+    } else {
+      main.className = "";
+      main.replaceChildren(...list);
+    }
   };
   draw();
   window.scrollTo(0, 0);
