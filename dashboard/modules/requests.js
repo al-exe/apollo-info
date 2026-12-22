@@ -89,7 +89,8 @@ function caseList(data, ctx, current, redraw) {
   }
   const title = h("div", { class: "title" }, h("h1", {}, "Cases"),
     needs.length > 0 && h("span", {}, needYou(needs.length)), moving.length > 0 && h("span", {}, `${moving.length} moving`));
-  return [h("div", { class: "page" }, title, filters,
+  // The title and home filters stay at the top while the list scrolls under them.
+  return [h("div", { class: "page" }, h("div", { class: "list-head" }, title, filters),
     needs.length > 0 && group("Needs you", needs.map((c) => row(c, c.created))),
     moving.length > 0 && group("Moving", moving.map((c) => row(c, c.changed))),
     !needs.length && !moving.length && h("p", { class: "empty" }, "Nothing needs you, and nothing is in progress."),
@@ -394,5 +395,6 @@ export default {
   id: "requests",
   routes: { cases, "requests/{case_id}": request, properties: toCases, "properties/{pid}": toCases },
   menuOf: () => "requests",
+  forget: () => { cache = null; },   // who or which homes changed (demo mode, the home picker)
   badge: async ({ api }) => (await getCases(api)).cases.filter(isNew).length,
 };
