@@ -144,19 +144,18 @@ function casePage(data, ctx, reload) {
   const said = (r.details || "").split("\n").map((s) => s.trim()).filter(Boolean);
   const notes = data.notes || [];
 
+  // The facts: a grey strip on a computer, one wrapping line on a phone (where the names are read out, not shown).
+  const fact = (name, ...value) => h("div", {}, h("dt", {}, name), h("dd", {}, ...value));
   const facts = h("dl", { class: "facts" },
-    h("dt", {}, "Status"), h("dd", {}, emergency(r) && h("span", { class: "status alert" }, "Emergency"),
-      h("span", { class: "status" }, cap(r.status))),
-    h("dt", {}, "Property"), h("dd", {}, r.property.name),
-    h("dt", {}, "Where"), h("dd", {}, cap(r.location)),
-    r.reporter && [h("dt", {}, "Tenant"), h("dd", {}, r.reporter)],
-    h("dt", {}, "Reported"), h("dd", {}, when(r.created)),
-    h("dt", {}, "Case"), h("dd", {}, String(r.id)));
+    fact("Status", emergency(r) && h("span", { class: "pill alert" }, "Emergency"), h("span", { class: "status" }, cap(r.status))),
+    fact("Home", r.property.name),
+    r.location && fact("Where", cap(r.location)),
+    r.reporter && fact("Tenant", r.reporter),
+    fact("Reported", when(r.created)));
 
-  const tools = (data.can.correct || (!ctx.wide && !data.can.status && data.status_note)) && h("div", { class: "case-tools" },
-    !ctx.wide && !data.can.status && data.status_note && h("p", { class: "note-text" }, data.status_note),
-    data.can.correct && h("button", { type: "button", class: "link small", onclick: () => correctSheet(r, ctx, reload) },
-      "Fix what or where"));
+  const fix = data.can.correct && h("button", { type: "button", class: "link small", onclick: () => correctSheet(r, ctx, reload) },
+    "Fix what or where");
+  const statusNote = !data.can.status && data.status_note && h("p", { class: "note-text" }, data.status_note);
 
   // Notes: on a computer, written in place; on a phone, in a sheet from the bottom.
   const noteArea = h("div", {});
@@ -170,32 +169,32 @@ function casePage(data, ctx, reload) {
       noteArea.querySelector("textarea").focus();
     } }, "Add a note")));
 
-  const left = [
-    h("a", { class: "link back phone-only", href: "#/cases" }, "All cases"),
-    h("h1", {}, r.summary),
-    facts,
-    tools,
-    said.length > 0 && h("section", {}, h("h2", {}, "Your tenant"), said.map((s) => h("p", { class: "bubble" }, s))),
-    data.next_steps?.length > 0 && h("section", { class: "ruled" }, h("h2", {}, "Apollo's next step"),
-      data.next_steps.map((line) => h("p", {}, line))),
-    notesSection,
-  ];
+  const head = h("div", { class: "case-head" }, h("h1", {}, r.summary), h("span", { class: "pill id" }, `#${r.id}`));
+  const tenant = said.length > 0 && h("section", {}, h("h2", {}, "Your tenant"), said.map((s) => h("p", { class: "bubble" }, s)));
+  const next = data.next_steps?.length > 0 && h("section", { class: "next" }, h("h2", {}, "Apollo's next step"),
+    data.next_steps.map((line) => h("p", {}, line)),
+    h("p", { class: "fine" }, "A suggestion, not checked. What happens is your call."));
 
-  // On a computer, changing the status sits in a column beside the case; on a phone, in a sheet from the bottom.
-  const side = ctx.wide && h("aside", { class: "side", "aria-label": data.can.status ? "Change status" : "Status" },
-    data.can.status ? [h("h2", {}, "Change status"), statusForm(data, ctx, reload)]
-      : [h("h2", {}, "Status"), h("p", { class: "muted" }, data.status_note)]);
+  if (ctx.wide) {
+    // On a computer: the request is one card, the tenant's words and notes on the left, the next step and Change status
+    // on the right (under the request when the window is narrow).
+    const box = h("section", { class: "status-box", "aria-label": data.can.status ? "Change status" : "Status" },
+      data.can.status ? [h("h2", {}, "Change status"), statusForm(data, ctx, reload)]
+        : [h("h2", {}, "Status"), statusNote]);
+    return [h("article", { class: "case" }, head, facts,
+      h("div", { class: "case-cols" }, h("div", { class: "col" }, tenant, notesSection),
+        h("aside", { class: "side" }, next, box, fix)))];
+  }
 
-  const bar = !ctx.wide && (data.can.status || data.can.note) && h("div", { class: "actions" },
+  // On a phone: one column, and Change status in a sheet from the bottom.
+  const tools = (fix || statusNote) && h("div", { class: "case-tools" }, statusNote, fix);
+  const bar = (data.can.status || data.can.note) && h("div", { class: "actions" },
     data.can.status && h("button", { type: "button", class: "primary", onclick: () => sheet(ctx, "Change status",
       statusForm(data, ctx, reload)) }, "Change status"),
     data.can.note && h("button", { type: "button", class: data.can.status ? "secondary" : "primary",
-      onclick: () => sheet(ctx, "Add a note", noteForm(r, ctx, reload)) }, "Add note"));
-
-  return [
-    h("div", { class: "case" }, ctx.wide ? [h("div", { class: "col" }, left), side] : left),
-    bar,
-  ];
+      onclick: () => sheet(ctx, "Add a note", noteForm(r, ctx, reload)) }, "Add a note"));
+  return [h("div", { class: "case" }, h("a", { class: "link back", href: "#/cases" }, "All cases"), head, facts, tools,
+    tenant, next, notesSection), bar];
 }
 
 // A sheet: from the bottom on a phone, in the middle on a computer. Escape or Cancel closes it.
@@ -227,7 +226,7 @@ function statusForm(data, ctx, reload) {
   let ready = null, timer = null, asked = 0;
   const words = h("input", { id: "said", class: "input", maxlength: 600, autocomplete: "off",
     placeholder: "e.g. Thursday, 10 AM" });
-  const reads = h("p", { class: "bubble", id: "reads" }, "…");
+  const reads = h("p", { class: "reads", id: "reads" }, "…");
   const error = h("p", { class: "error", role: "alert" });
   const send = h("button", { type: "button", class: "primary", disabled: true }, `Send to ${tenant}`);
   const choices = h("fieldset", { class: "choices" }, h("legend", { class: "vh" }, "Status"),
@@ -242,7 +241,7 @@ function statusForm(data, ctx, reload) {
   const form = h("div", { class: "form" },
     choices,
     h("label", { for: "said" }, `Words for ${tenant}, optional`), words,
-    h("span", { class: "label desk-only" }, `${tenant} will read`),
+    h("span", { class: "label" }, `${tenant} will read`),
     reads, send, error);
 
   // What the tenant would read comes from the texting service itself (send: false), so it's exactly what's sent.

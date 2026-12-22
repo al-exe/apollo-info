@@ -121,28 +121,40 @@ h2{font-size:15px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
 .done-toggle .n{font-weight:400}
 .empty{padding:20px 18px;border:1px dashed var(--line2);border-radius:8px;color:var(--muted);line-height:1.5}
 
-/* one case */
-.case{display:flex;flex-direction:column;gap:20px;padding:4px 20px 24px}
-.back{align-self:flex-start;font-size:13px;margin-bottom:-12px}
-.case h1{font-size:22px;letter-spacing:-.035em;line-height:1.15}
-.facts{display:grid;grid-template-columns:88px minmax(0,1fr);row-gap:6px;font-size:13px;padding-bottom:16px;
-  border-bottom:1px solid var(--line)}
-.facts dt{color:var(--muted)}
-.facts dd{overflow-wrap:anywhere;display:flex;flex-wrap:wrap;column-gap:12px}
+/* one case: the title and its number, the facts, the tenant's words, Apollo's next step in a blue box */
+.case{display:flex;flex-direction:column;gap:18px;padding:4px 16px 24px}
+.back{align-self:flex-start;font-size:14px;margin-bottom:-12px}
+.case-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.case h1{font-size:22px;letter-spacing:-.035em;line-height:1.2;overflow-wrap:anywhere}
+.pill.id{margin-top:2px}
+.facts{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:2px;margin-top:-8px;font-size:14px;color:var(--muted)}
+.facts dt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.facts dd{overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
+.facts div:first-child dd{color:var(--ink);font-weight:600}
+.facts .status{font-size:inherit}
 .case-tools{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
 .case-tools .link{margin:-12px 0}
-.case-tools .note-text{font-size:13px;color:var(--muted)}
+.note-text{font-size:13.5px;color:var(--muted);line-height:1.45}
 .case section{display:flex;flex-direction:column;gap:8px}
-.case section.ruled{gap:6px;padding-top:16px;border-top:1px solid var(--line)}
+.case section>h2{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:-.005em}
+.case section.ruled{gap:8px;padding-top:16px;border-top:1px solid var(--line)}
 .case section.ruled p{line-height:1.5}
-.bubble{margin:0;align-self:flex-start;max-width:min(300px,85%);padding:8px 13px;border-radius:18px;background:var(--bubble);
-  color:var(--bubble-ink);font-size:15px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.next{background:var(--btn-soft);border-radius:8px;padding:14px 16px}
+.case .next>h2{color:var(--btn)}
+.next p{font-size:14.5px;line-height:1.5}
+.next .fine{font-size:13px;color:var(--muted)}
+.bubble{margin:0;align-self:flex-start;max-width:min(320px,88%);padding:10px 13px;border-radius:14px 14px 14px 4px;
+  background:var(--bubble);color:var(--bubble-ink);font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.reads{margin:0;padding:10px 12px;border-radius:8px;background:var(--bg);font-size:14px;line-height:1.45;white-space:pre-wrap;
+  overflow-wrap:anywhere}
 .notes{list-style:none;padding:0;display:flex;flex-direction:column}
 .notes li{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}
 .notes li:first-child{padding-top:0}
 .notes .words{white-space:pre-wrap;overflow-wrap:anywhere}
 .notes .by{font-size:13px;color:var(--muted)}
-.actions{position:sticky;bottom:0;margin-top:auto;display:flex;gap:8px;padding:12px 20px 16px;background:var(--page)}
+.actions{position:sticky;bottom:0;margin-top:auto;display:flex;gap:8px;padding:12px 16px 16px;background:var(--page);
+  border-top:1px solid var(--line)}
+.actions .secondary{flex:1}
 .actions .primary{flex:1}
 
 /* forms: boxed fields */
@@ -164,17 +176,20 @@ textarea.input{resize:vertical;min-height:68px}
 .choices label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0;
   border-bottom:1px solid var(--line);font-size:15px;color:var(--ink);cursor:pointer}
 .choices input{position:absolute;opacity:0;width:1px;height:1px}
-.choices .sel{color:var(--accent);font-size:13px;font-weight:600}
+.choices .sel{color:var(--btn);font-size:13px;font-weight:600}
 .choices label:has(input:checked){font-weight:600}
 .choices label:has(input:focus-visible){outline:2px solid var(--btn);outline-offset:2px}
 
 /* sheets: from the bottom on a phone, in the middle on a computer */
 .scrim{position:fixed;inset:0;z-index:40;background:var(--scrim);display:flex;flex-direction:column;justify-content:flex-end}
-.sheet{background:var(--page);border-top:1px solid var(--line);padding:18px 20px 24px;display:flex;flex-direction:column;gap:12px;
+.sheet{background:var(--page);border-radius:16px 16px 0 0;padding:16px 16px 24px;display:flex;flex-direction:column;gap:12px;
   max-height:92vh;overflow-y:auto}
 .sheet-head{display:flex;justify-content:space-between;align-items:center}
 .sheet-head h2{font-size:17px;font-weight:650;letter-spacing:-.03em}
-.sheet-head button{min-height:44px;padding:0;border:0;background:none;color:var(--accent);font-size:15px}
+.sheet-head button{min-height:44px;padding:0;border:0;background:none;color:var(--btn);font-size:15px;font-weight:600}
+.sheet .choices{border:1px solid var(--line);border-radius:8px;padding:0 14px}
+.sheet .choices label:last-child{border-bottom:0}
+.sheet .choices label:has(input:checked){color:var(--btn)}
 
 /* property info */
 .status-line{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:0;
@@ -232,15 +247,27 @@ textarea.input{resize:vertical;min-height:68px}
   .split>.pane-content{flex:1;min-width:0;display:flex;flex-direction:column}
   #main:not(.split){width:100%;max-width:1360px;margin:0 auto}
   #main:not(.split)>.page{width:100%;padding:32px 32px 48px}
-  .case{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:48px;align-items:start;padding:32px 32px 48px 48px}
-  .case>.col{display:flex;flex-direction:column;gap:24px;min-width:0}
-  .case h1{font-size:28px;letter-spacing:-.04em;line-height:1.1}
-  .case .bubble{max-width:420px}
+  /* the request: one card; the tenant's words and notes on the left, the next step and Change status on the right */
+  .case{margin:24px 28px 48px 12px;padding:26px 28px;gap:20px;background:var(--page);border:1px solid var(--line);border-radius:10px}
+  .case h1{font-size:24px;letter-spacing:-.035em;line-height:1.2}
+  .facts{margin-top:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px 16px;padding:14px 16px;
+    background:var(--bg);border-radius:8px;font-size:14.5px;color:var(--ink)}
+  .facts dt{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:13px;font-weight:600;color:var(--muted)}
+  .facts dd{margin-top:2px}
+  .case-cols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+  .case-cols>.col{flex:1.25 1 320px;min-width:0;display:flex;flex-direction:column;gap:18px}
+  .case-cols>.side{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:16px;align-items:stretch}
+  .case .bubble{max-width:100%}
   .case section.ruled p{line-height:1.55}
-  .side{display:flex;flex-direction:column;gap:12px;position:sticky;top:89px}
-  .side .form{gap:12px}
-  .side .bubble{font-size:14px}
-  .side .primary{min-height:44px}
+  .status-box{border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+  .case .status-box>h2{font-size:16px;color:var(--ink);letter-spacing:-.02em}
+  .side>.link{align-self:flex-start;margin:-8px 0}
+  .status-box .form{gap:10px}
+  .status-box .primary{min-height:44px}
+  .status-box .choices{flex-direction:row;flex-wrap:wrap;gap:6px;border:0}
+  .status-box .choices label{min-height:36px;padding:0 12px;border:1px solid var(--line2);border-radius:6px;font-size:14px;
+    justify-content:center}
+  .status-box .choices label:has(input:checked){border:2px solid var(--btn);background:var(--btn-soft);padding:0 11px;font-weight:600}
   .actions{display:none}
   .props{display:flex;flex-direction:column;gap:24px;padding:32px 32px 48px 48px}
   .props h1{font-size:28px;letter-spacing:-.04em;line-height:1.1}
@@ -249,16 +276,9 @@ textarea.input{resize:vertical;min-height:68px}
   .dock .notice{padding:0;order:1}
   .props .tell{padding:4px 0;border-top:0;border-bottom:1px solid var(--ink);gap:12px}
   .props .tell textarea{font-size:16px}
-  .choices label{justify-content:flex-start}
-  .choices label>span:first-child{display:flex;align-items:center;gap:10px}
-  .choices input{position:static;opacity:1;width:16px;height:16px;margin:0;accent-color:var(--btn)}
-  .choices label:has(input:checked){font-weight:400}
   .props .status-line{border:0;min-height:0;color:var(--muted)}
   .props .status-line.warn{color:var(--ink)}
   .scrim{justify-content:center;align-items:center}
   .sheet{border:1px solid var(--line);width:min(480px,92vw);padding:20px 24px 24px}
 }
-@media (max-width:899px){.side{display:none}}
-/* a narrow computer window: the change-status column goes under the case instead of squeezing it */
-@media (min-width:900px) and (max-width:1279px){.case{grid-template-columns:minmax(0,1fr)}.case .side{position:static;max-width:480px}}
 @media (max-width:400px){.bar{gap:10px;padding:0 12px}#menu a{padding:0 10px}}
