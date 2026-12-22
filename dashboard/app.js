@@ -1,6 +1,6 @@
 // The dashboard's shell: sign-in, the top bar (menu, light or dark, who's signed in), and loading each module the
-// person may see. Plan: agent-hub/apollo/dashboard-mvp-plan-2026-12-17.md. Look: the "Line B" design (Alex,
-// 2026-12-18; generators in apollo-canvas/gen/line.py and final.py). The API half is bot/dashboard/ in the apollo repo.
+// person may see. Plan: agent-hub/apollo/dashboard-mvp-plan-2026-12-17.md. Look: the refresh (Alex, 2026-12-21; see
+// dashboard.css), after the "Line B" design (2026-12-18). The API half is bot/dashboard/ in the apollo repo.
 //
 // A module is one file in modules/, named by its id, exporting:
 //   export default { id, routes: { "<pattern>": async (main, params, ctx) => {...} }, badge?: async (ctx) => n }
@@ -96,7 +96,7 @@ function drawTheme() {
   const dark = document.documentElement.dataset.theme === "dark";
   themeButton.replaceChildren(icon(dark ? "sun" : "moon"));
   themeButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f1113" : "#ffffff");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#151a20" : "#ffffff");
 }
 themeButton.addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -279,7 +279,7 @@ async function start(who) {
   document.body.classList.remove("signed-out");
   for (const m of who.modules) {
     if (!/^[a-z_]+$/.test(m.id) || loaded.has(m.id)) continue;
-    loaded.set(m.id, (await import(`./modules/${m.id}.js?v=7`)).default);
+    loaded.set(m.id, (await import(`./modules/${m.id}.js?v=20`)).default);
   }
   menu.replaceChildren(...who.modules.filter((m) => loaded.has(m.id)).map((m) =>
     h("a", { href: `#/${Object.keys(loaded.get(m.id).routes)[0]}`, "data-module": m.id }, m.label,
