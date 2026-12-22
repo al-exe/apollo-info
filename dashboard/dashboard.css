@@ -1,17 +1,20 @@
-/* Apollo's dashboard: the "Line B" design (Alex, 2026-12-18). A white page, one thin rule between rows, Inter.
-   Colour has three jobs: blue buttons, periwinkle for where things stand (status words, the tab you're on, small
-   links), red only for the word Emergency. No cards, no filled tags, no shadows. Corners 4px, on buttons only.
-   Space in steps of 4. Phone first; on a computer a 400px list sits on the left. Light and dark. */
+/* Apollo's dashboard: the refresh (Alex, 2026-12-21, design: agent-hub/apollo/dashboard-refresh-design-2026-12-21.md),
+   after "Line B" (2026-12-18). A grey page with white cards on it, Inter. Colour has three jobs: blue for Apollo's work
+   and the landlord's buttons, periwinkle only for people at Apollo (the Desk), red only for emergencies. Cards 8px,
+   buttons 4px, pills round. No dots between bits of information. Phone first; on a computer the list sits on the left.
+   Light and dark. --page is a card or bar's surface, --bg the page behind them. */
 @font-face{font-family:Inter;src:url(../assets/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 
-:root{--page:#ffffff;--ink:#14181f;--muted:#6a717c;--line:#e8eaed;--alert:#c0261d;--bubble:#f1f2f4;--bubble-ink:#14181f;
-  --btn:#2165c4;--btn-ink:#ffffff;--accent:#3a44b8;--soft:#f5f6f8;--scrim:rgba(0,0,0,.35);color-scheme:light}
-:root[data-theme=dark]{--page:#0f1113;--ink:#eceef1;--muted:#9aa1ab;--line:#24282d;--alert:#ff7a70;--bubble:#1d2024;
-  --bubble-ink:#eceef1;--btn:#8db4ff;--btn-ink:#0f1113;--accent:#b4bdff;--soft:#16191c;--scrim:rgba(0,0,0,.6);color-scheme:dark}
+:root{--bg:#f7f8fa;--page:#ffffff;--ink:#14181f;--muted:#5c6470;--line:#e4e7eb;--line2:#d0d5db;--alert:#b3261e;
+  --alert-soft:#fdeceb;--bubble:#eef0f3;--bubble-ink:#14181f;--btn:#2165c4;--btn-ink:#ffffff;--btn-soft:#eef4fc;
+  --accent:#3a44b8;--accent-soft:#eceeff;--soft:#f1f3f6;--scrim:rgba(13,16,20,.45);color-scheme:light}
+:root[data-theme=dark]{--bg:#0d1014;--page:#151a20;--ink:#eef1f5;--muted:#a7afba;--line:#252b33;--line2:#3a414b;
+  --alert:#ff8a80;--alert-soft:#3a1614;--bubble:#1d232a;--bubble-ink:#eef1f5;--btn:#78a6f4;--btn-ink:#0d1014;
+  --btn-soft:#16263d;--accent:#aab2ff;--accent-soft:#1f2350;--soft:#1a2027;--scrim:rgba(0,0,0,.6);color-scheme:dark}
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--page);color:var(--ink);
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);
   font-family:Inter,system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.45;letter-spacing:-.015em;
   -webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
 a{color:inherit}
@@ -38,7 +41,7 @@ h2{font-size:15px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
 .primary,.secondary{min-height:48px;padding:0 20px;border-radius:4px;font-size:15px;font-weight:600;display:inline-flex;
   align-items:center;justify-content:center;text-decoration:none;flex-shrink:0}
 .primary{border:0;background:var(--btn);color:var(--btn-ink)}
-.secondary{border:1px solid var(--line);background:none;color:var(--ink);font-weight:500}
+.secondary{border:1px solid var(--line2);background:var(--page);color:var(--ink);font-weight:600}
 .primary:disabled{opacity:.5;cursor:default}
 .primary.small,.secondary.small{min-height:44px;padding:0 16px;font-size:14px}
 .link{border:0;background:none;padding:0;min-height:44px;display:inline-flex;align-items:center;color:var(--accent);
@@ -46,21 +49,23 @@ h2{font-size:15px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
 .link.quiet{color:var(--muted)}
 .link.small{font-size:13px}
 
-/* the top bar: the logo, then the tabs; the current one underlined in periwinkle, a grey count beside Cases */
-.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:0 20px;background:var(--page);
+/* the top bar: the logo, then the tabs as pills, the current one filled, a blue count beside Cases */
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;height:56px;padding:0 16px;background:var(--page);
   border-bottom:1px solid var(--line)}
 .logo{display:inline-flex;color:var(--ink);text-decoration:none;flex-shrink:0}.logo svg{height:20px;width:auto;display:block}
-#menu{display:flex;gap:18px;flex:1;min-width:0;font-size:15px}
-#menu a{display:flex;align-items:center;gap:5px;height:48px;text-decoration:none;color:var(--muted);font-weight:400;
-  box-shadow:inset 0 -2px 0 transparent;white-space:nowrap}
-#menu a[aria-current=page]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
-.badge{color:var(--muted);font-weight:400}
+#menu{display:flex;gap:4px;flex:1;min-width:0;font-size:15px}
+#menu a{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:6px;text-decoration:none;
+  color:var(--muted);font-weight:600;white-space:nowrap}
+#menu a:hover{color:var(--ink)}
+#menu a[aria-current=page]{color:var(--ink);background:var(--bubble)}
+.badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--btn);
+  color:var(--btn-ink);font-size:12px;font-weight:600;letter-spacing:0}
 .round{width:44px;height:44px;border:0;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;
   padding:0;flex-shrink:0;margin-right:-8px}
 .round svg{width:18px;height:18px}
 .who{position:relative;flex-shrink:0}
-.avatar{height:44px;max-width:96px;border:0;background:none;padding:0;color:var(--muted);font-size:14px;overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap}
+.avatar{height:40px;max-width:110px;border:1px solid var(--line);border-radius:20px;background:var(--page);padding:0 14px;
+  color:var(--ink);font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who-menu{position:absolute;right:0;top:100%;z-index:30;min-width:240px;background:var(--page);border:1px solid var(--line);
   padding:12px 16px 4px;display:flex;flex-direction:column;gap:2px}
 .who-menu .name{font-weight:600}
@@ -134,13 +139,13 @@ h2{font-size:15px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
 .actions{position:sticky;bottom:0;margin-top:auto;display:flex;gap:8px;padding:12px 20px 16px;background:var(--page)}
 .actions .primary{flex:1}
 
-/* forms: underlined fields */
+/* forms: boxed fields */
 .form{display:flex;flex-direction:column;gap:12px}
 .form label,.form .label{font-size:13px;color:var(--muted)}
-.input{width:100%;min-height:44px;border:0;border-bottom:1px solid var(--ink);border-radius:0;padding:10px 0;font-size:15px;
-  background:transparent;color:var(--ink);line-height:1.4}
+.input{width:100%;min-height:44px;border:1px solid var(--line2);border-radius:6px;padding:10px 12px;font-size:15px;
+  background:var(--page);color:var(--ink);line-height:1.4}
 textarea.input{resize:vertical;min-height:68px}
-.input:focus{outline:0;border-bottom:2px solid var(--btn);padding-bottom:9px}
+.input:focus{outline:0;border-color:var(--btn);box-shadow:0 0 0 1px var(--btn)}
 .form .bubble{margin-top:4px}
 .form .primary{margin-top:4px}
 .form .buttons{display:flex;gap:16px;align-items:center}
@@ -208,11 +213,11 @@ textarea.input{resize:vertical;min-height:68px}
   .desk-only{display:revert}
   .phone-only{display:none!important}
   /* a wide window: everything sits in one 1360px column in the middle; the page itself scrolls */
-  .bar{gap:28px;padding:0 max(32px,calc((100% - 1360px) / 2 + 32px))}
-  .logo svg{height:22px}
-  #menu{gap:24px}
-  #menu a{height:56px}
-  .avatar{max-width:160px}
+  .bar{gap:28px;height:64px;padding:0 max(28px,calc((100% - 1360px) / 2 + 28px))}
+  .logo svg{height:24px}
+  #menu{gap:6px}
+  #menu a{padding:0 14px}
+  .avatar{max-width:180px}
   #main.split{flex-direction:row;align-items:stretch;max-width:1360px;margin:0 auto;padding-left:12px}
   .split>.pane-list{width:400px;flex-shrink:0;border-right:1px solid var(--line);overflow-y:auto;position:sticky;top:57px;
     align-self:flex-start;height:calc(100vh - 57px);height:calc(100dvh - 57px)}
@@ -254,4 +259,4 @@ textarea.input{resize:vertical;min-height:68px}
 @media (max-width:899px){.side{display:none}}
 /* a narrow computer window: the change-status column goes under the case instead of squeezing it */
 @media (min-width:900px) and (max-width:1279px){.case{grid-template-columns:minmax(0,1fr)}.case .side{position:static;max-width:480px}}
-@media (max-width:400px){.bar{gap:14px;padding:0 16px}#menu{gap:14px}}
+@media (max-width:400px){.bar{gap:10px;padding:0 12px}#menu a{padding:0 10px}}
