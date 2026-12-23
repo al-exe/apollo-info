@@ -25,17 +25,17 @@ e = html.escape
 def header(page="", up=""):
     """The site header. up is "../" for pages in docs/."""
     cur = ' aria-current="page"'
-    return f"""<header class="in top"><a class="logo" aria-label="Apollo home" href="{up}index.html">{LOGO}</a><nav class="nav" aria-label="Main navigation">
-<a class="link" href="{up}index.html#how">How it works</a><a class="link" href="{up}plans.html"{cur if page == 'plans' else ''}>Plans</a><a class="link" href="{up}docs/index.html"{cur if page == 'guide' else ''}>Guide</a><a class="link" href="{up}support.html"{cur if page == 'help' else ''}>Help &amp; contact</a>
+    return f"""<header class="in top"><a class="logo" aria-label="Apollo home" href="{up or "./"}">{LOGO}</a><nav class="nav" aria-label="Main navigation">
+<a class="link" href="{up or "./"}#how">How it works</a><a class="link" href="{up}plans.html"{cur if page == 'plans' else ''}>Plans</a><a class="link" href="{up}docs/index.html"{cur if page == 'guide' else ''}>Guide</a><a class="link" href="{up}support.html"{cur if page == 'help' else ''}>Help &amp; contact</a>
 {THEME}<a class="btn2" href="{up}dashboard/index.html">Log in</a><a class="btn small" href="{up}join.html">Get started</a>
 <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M0 1h18M0 7h18M0 13h18" stroke="currentColor" stroke-width="2"/></svg></summary><ul>
-<li><a href="{up}index.html#how">How it works</a></li><li><a href="{up}plans.html">Plans</a></li><li><a href="{up}docs/index.html">Guide</a></li><li><a href="{up}support.html">Help &amp; contact</a></li><li><a href="{up}dashboard/index.html">Log in</a></li></ul></details>
+<li><a href="{up or "./"}#how">How it works</a></li><li><a href="{up}plans.html">Plans</a></li><li><a href="{up}docs/index.html">Guide</a></li><li><a href="{up}support.html">Help &amp; contact</a></li><li><a href="{up}dashboard/index.html">Log in</a></li></ul></details>
 </nav></header>"""
 
 
 def footer(up=""):
-    return f"""<footer class="in foot"><a class="logo" aria-label="Apollo home" href="{up}index.html">{LOGO}</a><div class="foot-cols">
-<div><a href="{up}index.html#how">How it works</a><a href="{up}plans.html">Plans</a><a href="{up}docs/index.html">Guide</a><a href="{up}join.html">Get started</a><a href="{up}support.html">Help &amp; contact</a><a href="{up}dashboard/index.html">Log in</a></div>
+    return f"""<footer class="in foot"><a class="logo" aria-label="Apollo home" href="{up or "./"}">{LOGO}</a><div class="foot-cols">
+<div><a href="{up or "./"}#how">How it works</a><a href="{up}plans.html">Plans</a><a href="{up}docs/index.html">Guide</a><a href="{up}join.html">Get started</a><a href="{up}support.html">Help &amp; contact</a><a href="{up}dashboard/index.html">Log in</a></div>
 <div><a href="{up}privacy.html">Privacy Policy</a><a href="{up}terms.html">Terms &amp; Conditions</a><a href="{up}join.html#texting">Text messaging &amp; consent</a></div>
 <div class="who"><span>Apollo is run by Alex Lee</span><a href="{MAIL}">apollo.lane.support@gmail.com</a><span>Site version {VERSION}</span></div>
 </div></footer>"""

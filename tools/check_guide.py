@@ -83,6 +83,8 @@ def links() -> list[str]:
             path, _, frag = h.partition("#")
             path = path.split("?")[0]
             target = (p.parent / path).resolve() if path else p
+            if target.is_dir():
+                target = target / "index.html"  # "./" and "../" are how pages link to Home, so the address stays "/"
             if path and not target.exists():
                 bad.append(f"links: {rel(p)} -> {h}: no such file")
             elif frag and not frag.startswith("/") and target.suffix == ".html" and f'id="{frag}"' not in target.read_text():
