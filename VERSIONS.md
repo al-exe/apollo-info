@@ -19,7 +19,8 @@ Later the same day, new copy on every page people read before joining, and in th
 - Plans: each plan says who does the work. Apollo Black does 7 of a repair's 8 steps, so the landlord only approves. Prices are the same.
 - Get started is for landlords and property managers. Help starts with 911, then email and keywords.
 - Guide: headings are tasks, pages open with the answer, and tenants are added by text, not on the dashboard.
-- Unchanged: Terms, Privacy, every recorded text, and the consent text at `join.html#texting`, word for word.
+- Unchanged: Privacy, every recorded text, and the consent text at `join.html#texting`, word for word.
+- Terms: Apollo is free for tenants, and landlords pay for their plan. New effective date, December 22 (Alex).
 
 ## 2026-12-20
 
