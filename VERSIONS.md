@@ -13,6 +13,14 @@ The site on the Apollo design language, the same look as the dashboard (#33, `a9
 - Apollo Black says "Coming soon" everywhere. No other words changed, and the consent text at `join.html#texting` is word for word as before.
 - The operator's badge on Plans stays gold, as it comes with Gold (Alex, 2026-12-22). Everything else is the book's.
 
+Later the same day, new copy on every page people read before joining, and in the guide:
+
+- Home: "Your properties, managed by AI.", one short line under it, three examples whose headings say what happens, a new section on what stays with the landlord, and a new closing line.
+- Plans: each plan says who does the work. Apollo Black does 7 of a repair's 8 steps, so the landlord only approves. Prices are the same.
+- Get started is for landlords and property managers. Help starts with 911, then email and keywords.
+- Guide: headings are tasks, pages open with the answer, and tenants are added by text, not on the dashboard.
+- Unchanged: Terms, Privacy, every recorded text, and the consent text at `join.html#texting`, word for word.
+
 ## 2026-12-20
 
 The redesign (#24, `f74b456`; #26 for the other pages, #27 for the role badges, #28).
