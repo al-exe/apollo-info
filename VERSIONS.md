@@ -4,6 +4,15 @@ Each version of the public site is named by its date (Pacific time), newest firs
 
 To publish a new version: set `VERSION` to today's date, run `python3 tools/build_pages.py`, add a section here, merge, then add the merge commit to its section.
 
+## 2026-12-22
+
+The site on the Apollo design language, the same look as the dashboard.
+
+- Dark mode on every page, with a sun and moon button. It follows the device until someone picks, and shares that choice with the dashboard.
+- Every colour, corner and the font come from `assets/tokens.css`, the design book's own file. The page is light grey with white cards, as the dashboard is.
+- Apollo Black says "Coming soon" everywhere. No other words changed, and the consent text at `join.html#texting` is word for word as before.
+- Still not from the book: the operator's gold badge on Plans, which waits for Alex.
+
 ## 2026-12-20
 
 The redesign (#24, `f74b456`; #26 for the other pages, #27 for the role badges, #28).
