@@ -12,8 +12,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 VERSION = (ROOT / "VERSION").read_text().strip()
 LOGO = re.search(r'<svg class="logo-art".*?</svg>', (ROOT / "support.html").read_text(), re.S).group(0)
-MARK = '<svg viewBox="0 0 64 64" width="20" height="20" aria-hidden="true"><path fill="#2165c4" d="M25.5 8.5a7.5 7.5 0 0 1 13 0l22.3 41.2c2.7 5-.9 11-6.6 11H44.5a3 3 0 0 1-3-3V46.2a9.5 9.5 0 0 0-19 0V57.7a3 3 0 0 1-3 3H9.8c-5.7 0-9.3-6-6.6-11Z"/></svg>'
-PERSON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#14181f" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4.2 4.3-6 8-6s6.8 1.8 8 6"/></svg>'
+# The design book's sun and moon. The button shows once assets/theme-button.js runs
+ICON = '<svg class="{}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{}</svg>'
+THEME = ('<button class="round" id="theme" type="button" hidden>' + ICON.format("moon", '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>')
+         + ICON.format("sun", '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>') + "</button>")
+MARK = '<svg viewBox="0 0 64 64" width="20" height="20" aria-hidden="true"><path fill="var(--btn)" d="M25.5 8.5a7.5 7.5 0 0 1 13 0l22.3 41.2c2.7 5-.9 11-6.6 11H44.5a3 3 0 0 1-3-3V46.2a9.5 9.5 0 0 0-19 0V57.7a3 3 0 0 1-3 3H9.8c-5.7 0-9.3-6-6.6-11Z"/></svg>'
+PERSON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4.2 4.3-6 8-6s6.8 1.8 8 6"/></svg>'
 MAIL = "mailto:apollo.lane.support@gmail.com"
 e = html.escape
 
@@ -23,8 +27,8 @@ def header(page="", up=""):
     cur = ' aria-current="page"'
     return f"""<header class="in top"><a class="logo" aria-label="Apollo home" href="{up}index.html">{LOGO}</a><nav class="nav" aria-label="Main navigation">
 <a class="link" href="{up}index.html#how">How it works</a><a class="link" href="{up}plans.html"{cur if page == 'plans' else ''}>Plans</a><a class="link" href="{up}docs/index.html"{cur if page == 'guide' else ''}>Guide</a><a class="link" href="{up}support.html"{cur if page == 'help' else ''}>Help &amp; contact</a>
-<a class="btn2" href="{up}dashboard/index.html">Log in</a><a class="btn small" href="{up}join.html">Get started</a>
-<details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M0 1h18M0 7h18M0 13h18" stroke="#14181f" stroke-width="2"/></svg></summary><ul>
+{THEME}<a class="btn2" href="{up}dashboard/index.html">Log in</a><a class="btn small" href="{up}join.html">Get started</a>
+<details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M0 1h18M0 7h18M0 13h18" stroke="currentColor" stroke-width="2"/></svg></summary><ul>
 <li><a href="{up}index.html#how">How it works</a></li><li><a href="{up}plans.html">Plans</a></li><li><a href="{up}docs/index.html">Guide</a></li><li><a href="{up}support.html">Help &amp; contact</a></li><li><a href="{up}dashboard/index.html">Log in</a></li></ul></details>
 </nav></header>"""
 
@@ -37,8 +41,14 @@ def footer(up=""):
 </div></footer>"""
 
 
+def styles(sheet, up=""):
+    """What every page loads: the theme (the dashboard's own file, so both follow one choice), the design book's tokens, then the page's styles."""
+    links = "".join(f'<link rel="stylesheet" href="{up}assets/{name}.css?v={VERSION}">' for name in ("tokens", sheet, "chrome"))
+    return f'<script src="{up}dashboard/theme.js"></script>{links}<script src="{up}assets/theme-button.js?v={VERSION}" defer></script>'
+
+
 def head(title, desc, page):
-    return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="apollo-site-version" content="{VERSION}"><meta name="description" content="{e(desc)}"><title>{e(title)}</title><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/v2.css?v={VERSION}"><link rel="stylesheet" href="assets/chrome.css?v={VERSION}"></head><body><a class="skip" href="#main">Skip to content</a>
+    return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="apollo-site-version" content="{VERSION}"><meta name="description" content="{e(desc)}"><title>{e(title)}</title><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">{styles("v2")}</head><body><a class="skip" href="#main">Skip to content</a>
 {header(page)}<main id="main">
 """
 
@@ -49,12 +59,12 @@ def foot(script=""):
 
 
 def restyle(page, up, which):
-    """Gives a page styled by site.css the shared header and footer, and the Line B look (chrome.css). Its words stay as they are."""
+    """Gives a page styled by site.css the shared header and footer, and the look (chrome.css). Its words stay as they are."""
     text = page.read_text()
     text = re.sub(r'<header class="(?:site-header wrap|in top)">.*?</header>', lambda m: header(which, up), text, count=1, flags=re.S)
     text = re.sub(r'<footer class="(?:footer wrap|in foot)">.*?</footer>', lambda m: footer(up), text, count=1, flags=re.S)
-    text = re.sub(r'(<link rel="stylesheet" href="(?:\.\./)?assets/site\.css\?v=\d+">)(?:<link rel="stylesheet" href="[^"]*chrome\.css[^"]*">)?',
-                  lambda m: m.group(1) + f'<link rel="stylesheet" href="{up}assets/chrome.css?v={VERSION}">', text, count=1)
+    text = re.sub(r'(?:<script src="[^"]*theme\.js"></script>)?(?:<link rel="stylesheet" href="[^"]*">)+(?:<script src="[^"]*theme-button\.js[^"]*" defer></script>)?',
+                  lambda m: styles("site", up), text, count=1)
     page.write_text(text)
 
 
@@ -100,7 +110,7 @@ PLANS = [
                "Sets up the visit with your tenant and the pro", "Follows up until your tenant says it’s fixed"]),
     dict(key="black", name="Apollo Black", short="Coming soon", line="Someone at the property when you can’t be.", price="Coming soon", after="",
          cta=("Tell us you’re interested", MAIL + "?subject=Apollo%20Black"), intro="Everything in Gold, plus an on-site person who, with your OK:", mine=6,
-         status="Coming in the future", does=["Goes to look when nobody can tell what’s wrong", "Takes photos and tells you what they found", "Is there to let a pro in"]),
+         status="Coming soon", does=["Goes to look when nobody can tell what’s wrong", "Takes photos and tells you what they found", "Is there to let a pro in"]),
 ]
 
 STORIES = [
@@ -203,14 +213,14 @@ def plans():
 <div class="stepper"><button type="button" id="less" aria-label="One fewer unit">−</button><input id="units" type="number" min="1" max="99" value="6" inputmode="numeric"><button type="button" id="more" aria-label="One more unit">+</button></div></div></div>
 <div class="calc-out" aria-live="polite"><div><b>Apollo Blue</b><span class="sum" id="sum-blue">$100</span><small class="per">a month</small></div><div><b>Apollo Gold</b><span class="sum" id="sum-gold">$152</span><small class="per">a month</small></div><div class="later"><b>Apollo Black</b><span class="sum">Coming soon</span></div></div></div></section>
 <section class="rule"><div class="in sec"><h2 class="h2s">Who handles what.</h2><div class="table-wrap"><table class="t">
-<thead><tr><th scope="col" style="width:31%">Step</th><th scope="col" style="width:21%">Blue</th><th scope="col" style="width:23%">Gold</th><th scope="col" style="width:25%">Black, in the future</th></tr></thead><tbody>{trs}</tbody></table></div></div></section>
+<thead><tr><th scope="col" style="width:31%">Step</th><th scope="col" style="width:21%">Blue</th><th scope="col" style="width:23%">Gold</th><th scope="col" style="width:25%">Black, coming soon</th></tr></thead><tbody>{trs}</tbody></table></div></div></section>
 <section class="rule"><div class="in sec"><div class="repair-head"><h2 class="h2s">One repair, handed over.</h2><p>A dishwasher took one landlord 16 calls and chores. With Gold, it should take 4 short replies.</p></div>
 <div class="repair"><div><div class="count"><span>16</span><strong>Without Apollo</strong></div>{"".join(evs)}</div>
 <div><div class="count gold"><span>4</span><strong>With Apollo Gold</strong></div><div class="thread">{msgs}</div></div></div>
 <p class="source">Without Apollo: a landlord’s own account from 2019, with their dates and calls, in our words (<a href="https://www.biggerpockets.com/forums/311/topics/786065-replacing-dishwasher-nightmare">read it here</a>). Where they wrote “more calls”, we counted one. With Apollo Gold: texts we wrote to show how it’s meant to work, not a real customer’s result. One of the four replies says they’ve paid the store.</p></div></section>
 <section class="band"><div class="in"><h2>Ask Apollo what it can do for your properties.</h2><a class="btn" href="join.html">Get started</a></div></section>
 """
-    return (head("Plans and prices | Apollo", "Apollo’s plans: Blue, where you handle the repair with Apollo’s help; Gold, where an Apollo operator does the calling around; and Black, coming in the future.", "plans")
+    return (head("Plans and prices | Apollo", "Apollo’s plans: Blue, where you handle the repair with Apollo’s help; Gold, where an Apollo operator does the calling around; and Black, coming soon.", "plans")
             + body + foot(f'<script src="assets/plans.js?v={VERSION}" defer></script>'))
 
 
