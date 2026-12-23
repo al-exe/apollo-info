@@ -6,6 +6,7 @@
 Exits 0 when every check passes; otherwise prints one line per failure and exits 1.
 
 - links:     every local href/src/poster resolves to a file, and every #fragment to an id in it.
+             Links leave out ".html" (GitHub Pages serves plans.html at /plans).
 - anchors:   the guide's section ids that people may have bookmarked still exist.
 - verbatim:  every example marked <div class="sms" data-recording="NAME"> shows texts Apollo really sent,
              word for word: each bubble equals a text in NAME.json from the apollo repo's demo recordings.
@@ -32,8 +33,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GUIDE = ["index", "tenants", "landlords", "dashboard", "emergencies", "reference"]
-SIDEBAR = ["index.html", "tenants.html", "landlords.html", "dashboard.html", "emergencies.html", "reference.html",
-           "../privacy.html", "../terms.html", "../support.html"]
+SIDEBAR = ["./", "tenants", "landlords", "dashboard", "emergencies", "reference", "../privacy", "../terms", "../support"]
 ANCHORS = {
     "docs/index.html": ["joining", "yes-no", "keywords", "limits", "late"],
     "docs/tenants.html": ["repair", "try", "follow-up", "check", "questions", "message", "safety-advice", "emergency", "more"],
@@ -84,7 +84,11 @@ def links() -> list[str]:
             path = path.split("?")[0]
             target = (p.parent / path).resolve() if path else p
             if target.is_dir():
-                target = target / "index.html"  # "./" and "../" are how pages link to Home, so the address stays "/"
+                target = target / "index.html"
+            elif not target.exists():
+                target = target.with_name(target.name + ".html")
+            if path.endswith(".html"):
+                bad.append(f"links: {rel(p)} -> {h}: leave out .html")
             if path and not target.exists():
                 bad.append(f"links: {rel(p)} -> {h}: no such file")
             elif frag and not frag.startswith("/") and target.suffix == ".html" and f'id="{frag}"' not in target.read_text():

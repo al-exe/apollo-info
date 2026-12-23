@@ -26,17 +26,17 @@ def header(page="", up=""):
     """The site header. up is "../" for pages in docs/."""
     cur = ' aria-current="page"'
     return f"""<header class="in top"><a class="logo" aria-label="Apollo home" href="{up or "./"}">{LOGO}</a><nav class="nav" aria-label="Main navigation">
-<a class="link" href="{up or "./"}#how">How it works</a><a class="link" href="{up}plans.html"{cur if page == 'plans' else ''}>Plans</a><a class="link" href="{up}docs/index.html"{cur if page == 'guide' else ''}>Guide</a><a class="link" href="{up}support.html"{cur if page == 'help' else ''}>Help &amp; contact</a>
-{THEME}<a class="btn2" href="{up}dashboard/index.html">Log in</a><a class="btn small" href="{up}join.html">Get started</a>
+<a class="link" href="{up or "./"}#how">How it works</a><a class="link" href="{up}plans"{cur if page == 'plans' else ''}>Plans</a><a class="link" href="{up}docs/"{cur if page == 'guide' else ''}>Guide</a><a class="link" href="{up}support"{cur if page == 'help' else ''}>Help &amp; contact</a>
+{THEME}<a class="btn2" href="{up}dashboard/">Log in</a><a class="btn small" href="{up}join">Get started</a>
 <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><path d="M0 1h18M0 7h18M0 13h18" stroke="currentColor" stroke-width="2"/></svg></summary><ul>
-<li><a href="{up or "./"}#how">How it works</a></li><li><a href="{up}plans.html">Plans</a></li><li><a href="{up}docs/index.html">Guide</a></li><li><a href="{up}support.html">Help &amp; contact</a></li><li><a href="{up}dashboard/index.html">Log in</a></li></ul></details>
+<li><a href="{up or "./"}#how">How it works</a></li><li><a href="{up}plans">Plans</a></li><li><a href="{up}docs/">Guide</a></li><li><a href="{up}support">Help &amp; contact</a></li><li><a href="{up}dashboard/">Log in</a></li></ul></details>
 </nav></header>"""
 
 
 def footer(up=""):
     return f"""<footer class="in foot"><a class="logo" aria-label="Apollo home" href="{up or "./"}">{LOGO}</a><div class="foot-cols">
-<div><a href="{up or "./"}#how">How it works</a><a href="{up}plans.html">Plans</a><a href="{up}docs/index.html">Guide</a><a href="{up}join.html">Get started</a><a href="{up}support.html">Help &amp; contact</a><a href="{up}dashboard/index.html">Log in</a></div>
-<div><a href="{up}privacy.html">Privacy Policy</a><a href="{up}terms.html">Terms &amp; Conditions</a><a href="{up}join.html#texting">Text messaging &amp; consent</a></div>
+<div><a href="{up or "./"}#how">How it works</a><a href="{up}plans">Plans</a><a href="{up}docs/">Guide</a><a href="{up}join">Get started</a><a href="{up}support">Help &amp; contact</a><a href="{up}dashboard/">Log in</a></div>
+<div><a href="{up}privacy">Privacy Policy</a><a href="{up}terms">Terms &amp; Conditions</a><a href="{up}join#texting">Text messaging &amp; consent</a></div>
 <div class="who"><span>Apollo is run by Alex Lee</span><a href="{MAIL}">apollo.lane.support@gmail.com</a><span>Site version {VERSION}</span></div>
 </div></footer>"""
 
@@ -102,12 +102,12 @@ def badges(code):
 
 PLANS = [
     dict(key="blue", name="Apollo Blue", short="$20 a unit", line="Apollo asks the questions. You handle the repair.", price="$20 a unit each month",
-         after="$10 for each unit after your first 4", cta=("Get started", "join.html"), intro="Apollo:", mine=2, status="",
+         after="$10 for each unit after your first 4", cta=("Get started", "join"), intro="Apollo:", mine=2, status="",
          does=["Answers tenants at any hour, from the details you give it", "Asks what you’d ask, and for a photo when it helps", "Suggests a safe fix to try first, when there is one",
                "Suggests your next step, based on your own notes", "Alerts you at once if someone could be in danger", "Passes your updates to the tenant, in your words",
                "Keeps every request and update in one place"]),
     dict(key="gold", name="Apollo Gold", short="$30 a unit", line="A person at Apollo calls the pros.", price="$30 a unit each month",
-         after="$16 for each unit after your first 4", cta=("Ask to join", "join.html"), intro="Everything in Blue, plus an Apollo operator who:", mine=5, status="Opening first to a small group",
+         after="$16 for each unit after your first 4", cta=("Ask to join", "join"), intro="Everything in Blue, plus an Apollo operator who:", mine=5, status="Opening first to a small group",
          does=["Takes over a request when you reply HANDLE", "Works out what’s needed, and gets prices and times", "Sends you the options, with costs and our pick",
                "Sets the visit with your tenant and the pro", "Follows up until it’s fixed", "Never books or spends without your OK", "Gives the request back when you reply TAKE BACK"]),
     dict(key="black", name="Apollo Black", short="Coming soon", line="Apollo handles the whole repair.", price="Coming soon", after="",
@@ -153,14 +153,14 @@ def home():
         for i, (t, x, f, a) in enumerate(STORIES))
     t0, x0, f0, a0 = STORIES[0]
     cards = "".join(
-        f'<a class="card" href="plans.html"><strong>{p["name"]}</strong><span class="line">{e(p["line"])}</span>{bar(p["mine"])}'
+        f'<a class="card" href="plans"><strong>{p["name"]}</strong><span class="line">{e(p["line"])}</span>{bar(p["mine"])}'
         f'<span class="note">Apollo does {p["mine"]} of a repair’s 8 steps</span>'
         + (f'<span class="note">{p["status"]}</span>' if p["status"] else "") + "</a>"
         for p in PLANS)
     points = "".join(f"<div><h3>{e(h)}</h3><p>{e(x)}</p></div>" for h, x in YOURS)
     body = f"""<section class="in hero"><div class="hero-copy"><h1>Your properties, managed by AI.</h1>
 <p class="sub">When something breaks, tenants bother Apollo, not you.</p>
-<div class="actions"><a class="btn" href="join.html">Get started</a><a href="#how">Watch an example</a></div></div>
+<div class="actions"><a class="btn" href="join">Get started</a><a href="#how">Watch an example</a></div></div>
 <div class="hero-chat"><div class="chat" id="live-chat"><button class="chat-toggle" type="button" hidden aria-label="Pause the conversation"><svg viewBox="0 0 14 14" aria-hidden="true"><path class="i-pause" fill="currentColor" d="M3 2h3v10H3zM8 2h3v10H8z"/><path class="i-play" fill="currentColor" d="M3 1.5v11l9.5-5.5z" style="display:none"/></svg></button>
 <p class="sr-only">Example texts from the landlord’s side: Apollo passes on a tenant’s repair request with suggested next steps, a gas smell reaches the landlord at once, and the landlord’s update is passed to the tenant after a YES.</p>
 <div class="chat-body" aria-hidden="true">{chat}</div></div></div></section>
@@ -168,8 +168,8 @@ def home():
 <div class="stories"><div class="story-list" role="group" aria-label="Examples">{stories}</div>
 <div class="story-film"><video id="film" class="autoplay" muted loop playsinline controls preload="none" poster="assets/video/{f0}.jpg" aria-label="{e(a0)}"><source src="assets/video/{f0}.mp4" type="video/mp4"></video></div></div></div></section>
 <section class="rule"><div class="in yours"><h2 class="h2">The decisions stay yours.</h2><div class="points">{points}</div></div></section>
-<section class="rule"><div class="in plans"><div class="plans-head"><h2 class="h2">Pick how much to hand over.</h2><a href="plans.html">Compare plans and prices</a></div><div class="cards">{cards}</div></div></section>
-<section class="band"><div class="in"><h2><span>Next time something breaks,</span> <span>let Apollo handle it.</span></h2><a class="btn" href="join.html">Get started</a></div></section>
+<section class="rule"><div class="in plans"><div class="plans-head"><h2 class="h2">Pick how much to hand over.</h2><a href="plans">Compare plans and prices</a></div><div class="cards">{cards}</div></div></section>
+<section class="band"><div class="in"><h2><span>Next time something breaks,</span> <span>let Apollo handle it.</span></h2><a class="btn" href="join">Get started</a></div></section>
 """
     return (head("Your properties, managed by AI | Apollo",
                  "When something breaks, tenants bother Apollo, not you. It asks the questions and sends you the answers.", "home", shared="Your properties, managed by AI")
@@ -231,7 +231,7 @@ def plans():
 <div class="repair"><div><div class="count"><span>16</span><strong>Without Apollo</strong></div>{"".join(evs)}</div>
 <div><div class="count gold"><span>4</span><strong>With Apollo Gold</strong></div><div class="thread">{msgs}</div></div></div>
 <p class="source">Without Apollo: a landlord’s own account from 2019, with their dates and calls, in our words (<a href="https://www.biggerpockets.com/forums/311/topics/786065-replacing-dishwasher-nightmare">read it here</a>). Where they wrote “more calls”, we counted one. With Apollo Gold: texts we wrote to show how it’s meant to work, not a real customer’s result. One of the four replies says they’ve paid the store.</p></div></section>
-<section class="band"><div class="in"><h2>Tell us about your homes.</h2><a class="btn" href="join.html">Get started</a></div></section>
+<section class="band"><div class="in"><h2>Tell us about your homes.</h2><a class="btn" href="join">Get started</a></div></section>
 """
     return (head("Plans and prices | Apollo", "What each Apollo plan does and costs. Blue: Apollo asks the questions, you handle the repair. Gold: a person at Apollo calls the pros. Black is coming soon.", "plans")
             + body + foot(f'<script src="assets/plans.js?v={VERSION}" defer></script>'))
