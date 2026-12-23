@@ -375,9 +375,9 @@ function drawWho(user) {
     role && h("span", { class: "email" }, role),
     isAdmin() && adminControls(),
     h("button", { type: "button", onclick: signOut }, "Sign out"),
-    h("a", { href: "../docs/dashboard.html" }, "How the dashboard works"),
-    h("a", { href: "../privacy.html" }, "Privacy Policy"),
-    h("a", { href: "../support.html" }, "Help and contact"));
+    h("a", { href: "../docs/dashboard" }, "How the dashboard works"),
+    h("a", { href: "../privacy" }, "Privacy Policy"),
+    h("a", { href: "../support" }, "Help and contact"));
   const button = h("button", { type: "button", class: "avatar", "aria-label": `Signed in as ${name}`, "aria-expanded": "false",
     "aria-controls": "who-menu", onclick: (e) => {
       e.stopPropagation();
