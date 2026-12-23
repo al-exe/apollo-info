@@ -6,7 +6,7 @@ To publish a new version: set `VERSION` to today's date, run `python3 tools/buil
 
 ## 2026-12-22
 
-The site on the Apollo design language, the same look as the dashboard.
+The site on the Apollo design language, the same look as the dashboard (#33, `a93c561`).
 
 - Dark mode on every page, with a sun and moon button. It follows the device until someone picks, and shares that choice with the dashboard.
 - Every colour, corner and the font come from `assets/tokens.css`, the design book's own file. The page is light grey with white cards, as the dashboard is.
