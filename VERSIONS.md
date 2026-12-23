@@ -11,7 +11,7 @@ The site on the Apollo design language, the same look as the dashboard (#33, `a9
 - Dark mode on every page, with a sun and moon button. It follows the device until someone picks, and shares that choice with the dashboard.
 - Every colour, corner and the font come from `assets/tokens.css`, the design book's own file. The page is light grey with white cards, as the dashboard is.
 - Apollo Black says "Coming soon" everywhere. No other words changed, and the consent text at `join.html#texting` is word for word as before.
-- Still not from the book: the operator's gold badge on Plans, which waits for Alex.
+- The operator's badge on Plans stays gold, as it comes with Gold (Alex, 2026-12-22). Everything else is the book's.
 
 ## 2026-12-20
 
