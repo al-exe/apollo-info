@@ -47,8 +47,10 @@ def styles(sheet, up=""):
     return f'<script src="{up}dashboard/theme.js"></script>{links}<script src="{up}assets/theme-button.js?v={VERSION}" defer></script>'
 
 
-def head(title, desc, page):
-    return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="apollo-site-version" content="{VERSION}"><meta name="description" content="{e(desc)}"><title>{e(title)}</title><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">{styles("v2")}</head><body><a class="skip" href="#main">Skip to content</a>
+def head(title, desc, page, shared=""):
+    """shared is the title a link to the page shows in messages; without one, apps use the page's title."""
+    og = f'<meta property="og:title" content="{e(shared)}"><meta property="og:site_name" content="Apollo">' if shared else ""
+    return f"""<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="apollo-site-version" content="{VERSION}"><meta name="description" content="{e(desc)}"><title>{e(title)}</title>{og}<link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">{styles("v2")}</head><body><a class="skip" href="#main">Skip to content</a>
 {header(page)}<main id="main">
 """
 
@@ -169,8 +171,8 @@ def home():
 <section class="rule"><div class="in plans"><div class="plans-head"><h2 class="h2">Pick how much to hand over.</h2><a href="plans.html">Compare plans and prices</a></div><div class="cards">{cards}</div></div></section>
 <section class="band"><div class="in"><h2>Next time something breaks, let Apollo handle it.</h2><a class="btn" href="join.html">Get started</a></div></section>
 """
-    return (head("The AI assistant for landlords and property managers | Apollo",
-                 "When something breaks, tenants bother Apollo, not you. It asks the questions and sends you the answers.", "home")
+    return (head("Your properties, managed by AI | Apollo",
+                 "When something breaks, tenants bother Apollo, not you. It asks the questions and sends you the answers.", "home", shared="Your properties, managed by AI")
             + body + foot(f'<script src="assets/home.js?v={VERSION}" defer></script>'))
 
 
