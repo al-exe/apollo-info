@@ -1,4 +1,4 @@
-/* Apollo site: Home and Plans (2026-12-20 redesign), on the Apollo design language since 2026-12-22. Colours, corners and the font come from tokens.css, the book's own file, loaded first: never write a colour here. The one that isn't in the book is the operator's gold badge. Versions: VERSIONS.md */
+/* Apollo site: Home and Plans (2026-12-20 redesign), on the Apollo design language since 2026-12-22. Colours, corners and the font come from tokens.css, the book's own file, loaded first: never write a colour here. The one exception is the operator's gold badge, which Alex chose to keep (2026-12-22). Versions: VERSIONS.md */
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-sans);font-size:17px;line-height:1.55;letter-spacing:-.015em;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
 h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
