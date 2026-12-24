@@ -483,5 +483,6 @@ export default {
   id: "desk",
   routes: { desk: list, "desk/{case_id}": one },
   menuOf: () => "desk",
+  forget: () => { listCache = null; clearInterval(refresh); },   // demo mode, See as or the homes changed
   badge: async ({ api }) => (await getList(api)).requests.filter((r) => r.waiting_on === "you").length,
 };
