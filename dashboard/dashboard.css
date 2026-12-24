@@ -308,7 +308,10 @@ textarea.input{resize:vertical;min-height:68px}
 .photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;display:block;cursor:zoom-in}
 .photos img.big{grid-column:1/-1;aspect-ratio:auto;object-fit:contain;cursor:zoom-out}
 .photos .slot{aspect-ratio:1;border-radius:4px;background:var(--soft);color:var(--muted);font-size:13px;display:flex;
-  align-items:center;justify-content:center}
+  align-items:center;justify-content:center;text-align:center}
+.photos>button{min-width:44px;min-height:44px;padding:0;border:0;border-radius:4px;background:var(--soft)}
+.photos .photos-error{grid-column:1/-1}
+.photo-large img{display:block;max-width:100%;max-height:calc(92vh - 110px);margin:0 auto;border-radius:4px}
 .home-note{display:flex;flex-direction:column;gap:4px;padding-top:8px}
 .home-note h3{font-size:14px;font-weight:600}
 .home-note p{overflow-wrap:anywhere}
@@ -409,6 +412,7 @@ textarea.input{resize:vertical;min-height:68px}
   .props .status-line.warn{color:var(--ink)}
   .scrim{justify-content:center;align-items:center}
   .sheet{border:1px solid var(--line);border-radius:10px;width:min(480px,92vw);padding:20px 24px 24px}
+  .sheet:has(.photo-large){width:auto;min-width:min(480px,92vw);max-width:92vw}
 }
 /* a narrow phone: the logo's A only, tighter tabs, a shorter name; if it still doesn't fit, the menu scrolls */
 @media (max-width:400px){.bar{gap:8px;padding:0 12px}.logo{width:17px;overflow:hidden}.logo svg{flex-shrink:0}#menu{overflow-x:auto;scrollbar-width:none}
