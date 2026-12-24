@@ -9,7 +9,7 @@
 // nothing here is a security check. Data from the API goes into the page with textContent only (h() below), never as HTML.
 
 import config from "./config.js?v=3";
-import * as demo from "./demo.js?v=1";
+import * as demo from "./demo.js?v=2";
 
 const TOKEN = "apollo.dashboard.token";
 const THEME = "apollo.dashboard.theme";
@@ -413,7 +413,7 @@ async function start(who) {
   for (const m of me.modules) {
     if (!/^[a-z_]+$/.test(m.id) || loaded.has(m.id)) continue;
     try {
-      loaded.set(m.id, (await import(`./modules/${m.id}.js?v=23`)).default);
+      loaded.set(m.id, (await import(`./modules/${m.id}.js?v=24`)).default);
     } catch (e) {
       // A module the server lists that this page can't load (the server is newer than the page) is left out, not the whole menu.
       console.error(`The ${m.id} module didn't load, so it's left out of the menu.`, e);

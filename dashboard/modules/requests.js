@@ -11,6 +11,7 @@
 const DAY = 86400;
 const MOVING = ["in progress", "scheduled", "on the way"];
 const FILTER = "apollo.dashboard.cases.property";
+let pictures = null;   // the open case's photos, { key, all: a promise of [{ n, data }] }, so drawing it again doesn't load them again
 let cache = null;   // the last /cases answer, so moving between cases on a computer doesn't redraw the list from scratch
 
 async function getCases(api, fresh = false) {
@@ -218,7 +219,9 @@ function casePage(data, ctx, reload) {
     } }, "Add a note")));
 
   const head = h("div", { class: "case-head" }, h("h1", {}, r.summary), h("span", { class: "pill id" }, `#${r.id}`));
-  const tenant = said.length > 0 && h("section", { class: "said" }, h("h2", {}, "Your tenant"), said.map((s) => h("p", { class: "bubble" }, s)));
+  const pics = data.photos?.length > 0 && photoRow(r, data.photos, ctx);
+  const tenant = (said.length > 0 || pics) && h("section", { class: "said" }, h("h2", {}, "Your tenant"),
+    said.map((s) => h("p", { class: "bubble" }, s)), pics);
   const next = data.next_steps?.length > 0 && h("section", { class: "next" }, h("h2", {}, "Apollo's next step"),
     data.next_steps.map((line) => h("p", {}, line)),
     h("p", { class: "fine" }, "A suggestion, not checked. What happens is your call."));
@@ -245,8 +248,38 @@ function casePage(data, ctx, reload) {
     tenant, next, notesSection), bar];
 }
 
-// A sheet: from the bottom on a phone, in the middle on a computer. Escape or Cancel closes it.
-function sheet(ctx, title, body) {
+// The photos that went with a case: small squares, and a tap opens one larger. The page comes first and they follow, as they're
+// large. They arrive inside the signed-in answer, so a photo has no address of its own.
+function photoRow(r, numbers, ctx) {
+  const { api, h } = ctx;
+  const key = `${r.id}:${numbers.join()}`;
+  const row = h("div", { class: "photos" });
+  const name = (i) => (numbers.length > 1 ? `Photo ${i + 1} of ${numbers.length}` : "Photo");
+  async function load() {
+    row.replaceChildren(...numbers.map((_, i) => h("span", { class: "slot" }, name(i))));
+    if (pictures?.key !== key) pictures = { key, all: api("GET", `/requests/${r.id}/photos`).then((out) => out.photos) };
+    try {
+      const all = await pictures.all;
+      row.replaceChildren(...numbers.map((n, i) => {
+        const photo = all.find((p) => p.n === n);
+        if (!photo) return h("span", { class: "slot" }, "Can't be shown");
+        const img = () => h("img", { src: `data:image/jpeg;base64,${photo.data}`, alt: `${name(i)} from ${first(r.reporter)}` });
+        return h("button", { type: "button", "aria-haspopup": "dialog", onclick: () => sheet(ctx, name(i),
+          h("div", { class: "photo-large" }, img()), "Close") }, img());
+      }));
+    } catch (e) {
+      if (pictures?.key === key) pictures = null;
+      if (e.message === "signed out") return;
+      row.replaceChildren(h("p", { class: "photos-error", role: "alert" }, "Couldn't load the photos. ",
+        h("button", { type: "button", class: "link", onclick: load }, "Try again")));
+    }
+  }
+  load();
+  return row;
+}
+
+// A sheet: from the bottom on a phone, in the middle on a computer. Escape or Cancel (`leave`) closes it.
+function sheet(ctx, title, body, leave = "Cancel") {
   const { h } = ctx;
   const opener = document.activeElement;
   const close = () => {
@@ -257,7 +290,7 @@ function sheet(ctx, title, body) {
   };
   const key = (e) => { if (e.key === "Escape") close(); };
   const box = h("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": title },
-    h("div", { class: "sheet-head" }, h("h2", {}, title), h("button", { type: "button", onclick: close }, "Cancel")), body);
+    h("div", { class: "sheet-head" }, h("h2", {}, title), h("button", { type: "button", onclick: close }, leave)), body);
   const scrim = h("div", { class: "scrim", onclick: (e) => { if (e.target === scrim) close(); } }, box);
   body.closeSheet = close;
   document.addEventListener("keydown", key);
@@ -395,6 +428,6 @@ export default {
   id: "requests",
   routes: { cases, "requests/{case_id}": request, properties: toCases, "properties/{pid}": toCases },
   menuOf: () => "requests",
-  forget: () => { cache = null; },   // who or which homes changed (demo mode, the home picker)
+  forget: () => { cache = pictures = null; },   // who or which homes changed (demo mode, the home picker)
   badge: async ({ api }) => (await getCases(api)).cases.filter(isNew).length,
 };

@@ -180,7 +180,7 @@ function respond(d, who, method, path, body) {
     const landlord = who.role === "landlord";
     if (method === "GET" && parts.length === 2) {
       return ok({ request: { ...row(d, c), details: c.details, property: { id: c.home, name: d.homes[c.home].name } },
-        timeline: [], next_steps: c.next_steps, notes: c.notes, statuses: STATUSES,
+        timeline: [], next_steps: c.next_steps, photos: [], notes: c.notes, statuses: STATUSES,
         can: { status: landlord, note: true, correct: true }, status_note: landlord ? "" : STATUS_WAIT });
     }
     if (method === "POST" && parts[2] === "status") {
