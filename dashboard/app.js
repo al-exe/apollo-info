@@ -9,7 +9,7 @@
 // nothing here is a security check. Data from the API goes into the page with textContent only (h() below), never as HTML.
 
 import config from "./config.js?v=3";
-import * as demo from "./demo.js?v=2";
+import * as demo from "./demo.js?v=3";
 
 const TOKEN = "apollo.dashboard.token";
 const THEME = "apollo.dashboard.theme";
@@ -20,6 +20,7 @@ const themeButton = document.getElementById("theme");
 const HOMES = "apollo.dashboard.homes";
 let me = null;     // who the page is drawn for: in demo mode, the admin as the role they chose
 let real = null;   // who is really signed in (/me): only this decides whether demo mode and the home picker are offered
+let trouble = null;   // why demo mode has nothing to show, if it hasn't
 let gen = 0;       // goes up whenever who or what the page shows changes: a page drawn before may call nothing after
 const loaded = new Map();
 
@@ -65,22 +66,12 @@ function show(...nodes) {
   main.replaceChildren(...nodes);
 }
 
-// Every call the modules make. In demo mode (a real admin only) the made-up homes in demo.js answer, and nothing
-// reaches Apollo's server. The admin's home picker then narrows what the lists show.
+// Every call the modules make. In demo mode (a real admin only) it goes to the made-up homes instead of the real ones: the
+// server passes it on (demo.js). The admin's home picker then narrows what the lists show.
 export async function api(method, path, body) {
   const mine = gen;
-  if (inDemo()) {
-    const { status, data } = demo.answer(method, path, body, me.user);
-    if (status >= 400) {
-      const e = new Error(data.error || "Something went wrong.");
-      e.status = status;
-      e.data = data;
-      throw e;
-    }
-    return narrow(method, path, data);
-  }
-  const data = await call(method, path, body);
-  if (mine !== gen) throw new Error("signed out");   // a real answer that arrived after a switch: shown nowhere
+  const data = await call(method, inDemo() ? demo.path(path) : path, body);
+  if (mine !== gen) throw new Error("signed out");   // an answer that arrived after a switch: shown nowhere
   return narrow(method, path, data);
 }
 
@@ -269,11 +260,19 @@ async function signOut() {
 // operators: neither is offered. The picker filters what the page shows; what each person may see is still the API's.
 
 const isAdmin = () => real?.user?.role === "admin";
-const inDemo = () => isAdmin() && demo.isOn();
+const hasDemo = () => isAdmin() && real.modules.some((m) => m.id === demo.MODULE);
+const inDemo = () => hasDemo() && demo.isOn();
 
-function shown() {
-  if (!inDemo()) return real;
-  return { user: { ...real.user, role: demo.role() }, modules: [{ id: "requests", label: "Cases" }, { id: "knowledge", label: "Properties" }] };
+// Who the page is drawn for, and their menu. In demo mode the menu is the made-up dashboard's own, for the role chosen, and the phones.
+async function shown() {
+  if (!inDemo()) return { ...real, modules: real.modules.filter((m) => m.id !== demo.MODULE) };
+  const user = { ...real.user, role: demo.role() };
+  try {
+    const { modules } = await call("GET", demo.path("/me"));
+    return { user, modules: [...modules, { id: "phones", label: "Phones" }] };
+  } catch (e) {
+    return { user, modules: [], trouble: e };
+  }
 }
 
 function picked() {
@@ -306,28 +305,46 @@ function redraw({ keepMenu = false } = {}) {
   gen += 1;
   for (const mod of loaded.values()) mod.forget?.();
   if (!real) return;   // signed out: the sign-in page stays
-  const back = { requests: "#/cases", knowledge: "#/knowledge" }[location.hash.match(/^#\/(requests|knowledge)\/./)?.[1]];
+  const back = { requests: "#/cases", knowledge: "#/knowledge", desk: "#/desk" }[location.hash.match(/^#\/(requests|knowledge|desk)\/./)?.[1]];
   if (keepMenu) keepWhoUntil = Date.now() + 2000;   // the list may move on to one of its own pages: the menu stays open
   else show(h("p", { class: "loading" }, "Loading…"));
   if (back) location.replace(back);   // its hashchange also closes any open sheet (a note, a status change)
   if (keepMenu) {
     badges();
     if (!back) route({ keepMenu });
-  } else start(real);
+  } else {
+    me = null;   // no page is drawn until it's known what this one may show
+    start(real);
+  }
 }
 
 function drawStrip() {
   document.querySelector(".demo-strip")?.remove();
   document.body.classList.toggle("demo", inDemo());
   if (!inDemo()) return;
-  document.querySelector(".bar").after(h("aside", { class: "demo-strip", "aria-label": "Demo mode" },
-    h("p", {}, "Demo", h("span", { class: "wide-only" }, ": made-up homes and people"), ". Nothing is texted."),
-    h("button", { type: "button", onclick: () => { demo.reset(); redraw(); } }, "Reset"),
-    h("button", { type: "button", onclick: () => { demo.leave(); redraw(); } }, "Leave demo")));
+  const says = h("p", { role: "status" }, "Demo", h("span", { class: "wide-only" }, ": made-up homes and people"), ". Nothing is texted.");
+  const again = h("button", { type: "button", onclick: async () => {
+    const mine = gen;
+    again.disabled = true;
+    says.textContent = "Starting over…";
+    try {
+      await call("POST", demo.path("/phones/new"));
+      demo.forgetDrafts();
+    } catch (e) {
+      if (mine === gen) says.textContent = e.message;
+      again.disabled = false;
+      return;
+    }
+    if (mine === gen) redraw();
+  } }, "New conversation");
+  document.querySelector(".bar").after(h("aside", { class: "demo-strip", "aria-label": "Demo mode" }, says, again,
+    h("button", { type: "button", "aria-label": "Leave demo", onclick: () => { demo.leave(); redraw(); } }, "Leave",
+      h("span", { class: "wide-only" }, " demo"))));
 }
 
 function adminControls() {
-  const toggle = h("button", { type: "button", class: "demo-toggle", "aria-pressed": String(inDemo()), onclick: () => {
+  const mine = gen;
+  const toggle = hasDemo() && h("button", { type: "button", class: "demo-toggle", "aria-pressed": String(inDemo()), onclick: () => {
     if (inDemo()) demo.leave();
     else demo.turnOn();
     redraw();
@@ -337,8 +354,9 @@ function adminControls() {
     Object.entries(demo.ROLES).map(([r, label]) => h("button", { type: "button", "data-role": r,
       "aria-pressed": String(demo.role() === r), onclick: () => { demo.setRole(r); redraw(); } }, label)));
   const homes = h("fieldset", { class: "homes" }, h("legend", {}, "Homes"));
-  (inDemo() ? Promise.resolve(demo.answer("GET", "/knowledge", null, me.user).data) : call("GET", "/knowledge"))
+  call("GET", inDemo() ? demo.path("/knowledge") : "/knowledge")
     .then(({ properties }) => {
+      if (mine !== gen) return;   // the picks of the made-up homes and the real ones are kept apart
       const ids = properties.map((p) => p.id);
       const now = (picked() || []).filter((id) => ids.includes(id));
       pick(now);
@@ -408,17 +426,22 @@ async function start(who) {
   real = who;
   gen += 1;
   if (demo.isOn() && !isAdmin()) demo.leave();   // someone else signed in on this device
-  me = shown();
+  const mine = gen;
+  const now = await shown();
+  if (mine !== gen) return;   // switched again, or signed out, meanwhile
+  me = now;
+  trouble = now.trouble || null;
   document.body.classList.remove("signed-out");
   for (const m of me.modules) {
     if (!/^[a-z_]+$/.test(m.id) || loaded.has(m.id)) continue;
     try {
-      loaded.set(m.id, (await import(`./modules/${m.id}.js?v=24`)).default);
+      loaded.set(m.id, (await import(`./modules/${m.id}.js?v=25`)).default);
     } catch (e) {
       // A module the server lists that this page can't load (the server is newer than the page) is left out, not the whole menu.
       console.error(`The ${m.id} module didn't load, so it's left out of the menu.`, e);
     }
   }
+  if (mine !== gen) return;
   menu.replaceChildren(...me.modules.filter((m) => loaded.has(m.id)).map((m) =>
     h("a", { href: `#/${Object.keys(loaded.get(m.id).routes)[0]}`, "data-module": m.id }, m.label,
       h("span", { class: "badge", hidden: true }))));
@@ -427,6 +450,12 @@ async function start(who) {
   drawStrip();
   badges();
   route();
+}
+
+// The counts in the menu, read again: the phones changed what's on the other pages.
+function recount() {
+  for (const [id, mod] of loaded) if (id !== "phones") mod.forget?.();
+  badges();
 }
 
 function badges() {
@@ -440,7 +469,7 @@ function badges() {
 function ctx() {
   const mine = gen;
   const guarded = (method, path, body) => (mine === gen ? api(method, path, body) : Promise.reject(new Error("signed out")));
-  return { api: guarded, h, icon, me, setBadge, wide: wide.matches };
+  return { api: guarded, h, icon, me, setBadge, recount: () => { if (mine === gen) recount(); }, wide: wide.matches };
 }
 
 function match(pattern, path) {
@@ -467,6 +496,10 @@ async function route(opts) {
   if (!me) return;
   if (!opts?.keepMenu && Date.now() > keepWhoUntil) closeWho();
   const mine = ++routing;
+  if (trouble) {
+    return show(h("div", { class: "page" }, h("p", { class: "error", role: "alert" }, trouble.message),
+      h("div", {}, h("button", { type: "button", class: "secondary small", onclick: () => redraw() }, "Try again"))));
+  }
   const path = location.hash.replace(/^#\/?/, "");
   for (const [id, mod] of loaded) {
     if (!me.modules.some((m) => m.id === id)) continue;
@@ -475,8 +508,10 @@ async function route(opts) {
       if (!params) continue;
       const owner = mod.menuOf?.(pattern) || id;
       for (const a of menu.querySelectorAll("a")) {
-        if (a.dataset.module === owner) a.setAttribute("aria-current", "page");
-        else a.removeAttribute("aria-current");
+        if (a.dataset.module === owner) {
+          a.setAttribute("aria-current", "page");
+          menu.scrollLeft = a.offsetLeft - menu.offsetLeft - 40;   // on a phone the menu may not fit: the open one is in view
+        } else a.removeAttribute("aria-current");
       }
       if (!main.querySelector(".pane-list")) show(h("p", { class: "loading" }, "Loading…"));
       try {
