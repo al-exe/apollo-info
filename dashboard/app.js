@@ -52,6 +52,7 @@ export function icon(name) {
     back: [["path", { d: "M15 5l-7 7 7 7" }]],
     pencil: [["path", { d: "M4 20h4L19 9l-4-4L4 16z" }]],
     send: [["path", { d: "M12 19V5M5 12l7-7 7 7" }]],
+    list: [["rect", { x: 3, y: 4.5, width: 18, height: 15, rx: 2.5 }], ["path", { d: "M9 4.5v15" }]],
     stop: [["rect", { x: 7, y: 7, width: 10, height: 10, rx: 1.5, fill: "currentColor" }]],
   }[name];
   for (const [tag, attrs] of shapes) {
@@ -436,7 +437,7 @@ async function start(who) {
   for (const m of me.modules) {
     if (!/^[a-z_]+$/.test(m.id) || loaded.has(m.id)) continue;
     try {
-      loaded.set(m.id, (await import(`./modules/${m.id}.js?v=26`)).default);
+      loaded.set(m.id, (await import(`./modules/${m.id}.js?v=27`)).default);
     } catch (e) {
       // A module the server lists that this page can't load (the server is newer than the page) is left out, not the whole menu.
       console.error(`The ${m.id} module didn't load, so it's left out of the menu.`, e);

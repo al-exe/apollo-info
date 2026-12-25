@@ -1,8 +1,9 @@
 // Desk: the requests an Apollo remote operator has (Apollo Gold), and what they do about them, from a phone first. In the look of
-// Cases ("Line B"): the list, then one request with when it's due, the tenant's words and photos, the home's notes and Apollo's next
-// steps, then Tenant, Landlord and Notes, with the text box at the bottom. On a computer the list sits on the left.
-// Where the server has it (`chat`, the practice homes only so far), Claude is a tab too, or beside the request on a wide window
-// (desk-chat.js): it's one conversation, whichever way it's shown.
+// Cases ("Line B"): the list, then one request with when it's due, the tenant's words and photos, Apollo's next steps and the home's
+// notes, then Tenant, Landlord and Notes, with the text box at the bottom. On a computer the list sits on the left and the request is a
+// card as tall as the window, with its own scroll: its title and its text box stay put.
+// Where the server has it (`chat`, the practice homes only so far), Claude is a tab too, or a second card just like it beside the
+// request on a wide window (desk-chat.js): it's one conversation, whichever way it's shown.
 //
 // The API half is bot/dashboard/modules/desk.py in the apollo repo; the texting service (bot.web_operator) checks every text
 // again and words it. This page shows only what those say: a text is "sent" only when the route says so. `sending` means nobody
@@ -12,7 +13,7 @@
 // the page's own, so the same key never sends twice: a new key for each new message and after the route says no, the same key to
 // try again when the answer was lost. What's typed, and a Send whose answer was lost, are kept in this browser until it's settled.
 
-import { deskChat } from "../desk-chat.js?v=1";
+import { deskChat } from "../desk-chat.js?v=2";
 
 const DRAFTS = "apollo.dashboard.desk.draft";   // + .<request>.<tenant|landlord|notes|claude>: {text, key, unsure}
 const TABS = "apollo.dashboard.desk.tab";        // + .<request>
@@ -73,19 +74,58 @@ async function getList(api, fresh = false) {
   return data;
 }
 
+// What needs the operator first: emergencies, then what waits for them, then what waits for someone else. Each as the server sorted it.
+function groups(requests) {
+  const calm = requests.filter((r) => !r.urgent);
+  return [["Emergency", requests.filter((r) => r.urgent)],
+    ...["you", "tenant", "landlord"].map((who) => [WAITING[who], calm.filter((r) => r.waiting_on === who)]),
+    ["With you", calm.filter((r) => !WAITING[r.waiting_on])]].filter(([, rows]) => rows.length);
+}
+
+// The list beside a request can be minimized to a strip, and stays as it was left, on this device.
+const LIST = "apollo.dashboard.desk.list";
+function minimize(pane, { h, icon }) {
+  const button = h("button", { type: "button", class: "list-toggle", onclick: () => {
+    const mini = !pane.classList.contains("mini");
+    try { localStorage.setItem(LIST, mini ? "mini" : ""); } catch {}
+    set(mini);
+  } }, icon("list"));
+  const set = (mini) => {
+    pane.classList.toggle("mini", mini);
+    button.setAttribute("aria-expanded", String(!mini));
+    button.setAttribute("aria-label", mini ? "Show the list of requests" : "Minimize the list of requests");
+    button.title = mini ? "Show the list" : "Minimize the list";
+  };
+  let mini = false;
+  try { mini = localStorage.getItem(LIST) === "mini"; } catch {}
+  set(mini);
+  pane.prepend(button);
+}
+
+// The strip: every request still a press away, by when it's due.
+function deskStrip(data, { h }, current) {
+  const day = (at) => { const d = new Date(at * 1000);
+    return d.toDateString() === new Date().toDateString() ? clock(at) : clock(at).replace(/ \d+:.*$/, ""); };
+  const tile = (r) => h("a", { class: `tile${r.urgent ? " alert" : r.waiting_on === "you" ? " you" : ""}`, href: `#/desk/${r.id}`, title: r.summary,
+    "aria-label": [r.summary, r.urgent ? "Emergency" : `${r.late ? "Late, due" : "Due"} ${clock(r.due)}`, WAITING[r.waiting_on]].filter(Boolean).join(". "),
+    "aria-current": String(r.id) === String(current) ? "true" : null }, h("span", {}, r.late ? "Late" : "Due"), h("span", {}, day(r.due)));
+  return h("div", { class: "strip" }, groups(data.requests).map(([, rows]) => h("div", { class: "rows" }, rows.map(tile))));
+}
+
 function deskList(data, ctx, current) {
   const { h } = ctx;
   ctx.setBadge("desk", data.requests.filter((r) => r.waiting_on === "you").length);
-  const row = (r) => h("a", { class: "row", href: `#/desk/${r.id}`, "aria-current": String(r.id) === String(current) ? "true" : null },
-    h("span", { class: "top" }, h("strong", {}, r.summary), due(h, r)),
-    h("span", { class: "sub" }, h("span", {}, h("span", {}, r.property.name), h("span", {}, WAITING[r.waiting_on] || "")),
-      h("span", {}, r.last ? age(r.last.at) : "")));
+  const row = (r) => h("a", { class: `row${r.urgent ? " alert" : ""}`, href: `#/desk/${r.id}`,
+    "aria-current": String(r.id) === String(current) ? "true" : null },
+    h("span", { class: "top" }, h("strong", {}, r.summary)),
+    h("span", { class: "sub" }, r.urgent ? h("span", { class: "status alert" }, WAITING[r.waiting_on] || "Emergency") : due(h, r),
+      h("span", {}, r.property.name), r.last && h("span", { class: "age" }, age(r.last.at))));
   if (!data.requests.length) {
     return [h("div", { class: "page" }, h("h1", {}, "Desk"),
       h("p", { class: "empty" }, "Nothing is with you. When a landlord hands a request over, it shows up here."))];
   }
-  return [h("div", { class: "page" }, h("h1", {}, "Desk"), h("section", { class: "group" },
-    h("h2", {}, "With you ", h("span", { class: "n" }, data.requests.length)), h("div", { class: "rows" }, data.requests.map(row))))];
+  return [h("div", { class: "page" }, h("h1", {}, "Desk"), groups(data.requests).map(([name, rows]) => h("section", { class: "group" },
+    h("h2", {}, name, " ", h("span", { class: "n" }, rows.length)), h("div", { class: "rows" }, rows.map(row)))))];
 }
 
 async function list(main, params, ctx) {
@@ -93,7 +133,7 @@ async function list(main, params, ctx) {
   shownPage = null;
   const data = await getList(ctx.api, true);
   if (ctx.stale()) return;
-  if (ctx.wide && data.requests.length) return location.replace(`#/desk/${data.requests[0].id}`);
+  if (ctx.wide && data.requests.length) return location.replace(`#/desk/${groups(data.requests)[0][1][0].id}`);
   main.className = "";
   main.replaceChildren(...deskList(data, ctx, null));
   window.scrollTo(0, 0);
@@ -112,6 +152,7 @@ async function one(main, { case_id }, ctx) {
   const sides = () => (data.chat && !BESIDE.matches ? { claude: "Claude", ...SIDES } : SIDES);
   if (!sides()[mode]) mode = "tenant";
   const photos = new Map();   // n -> data, once loaded
+  const head = h("header", { class: "desk-head" });   // stays put on a computer, as the box at the bottom does
   const content = h("div", { class: "case desk" });
   const notice = h("p", { class: "desk-notice", role: "status", "aria-live": "polite" });
   let dock = null;
@@ -207,25 +248,28 @@ async function one(main, { case_id }, ctx) {
 
   function draw() {
     const r = data.request;
-    const facts = h("dl", { class: "facts" },
-      h("dt", {}, "Due"), h("dd", {}, due(h, r, "By"), r.urgent && r.late && h("span", {}, "Nobody reached yet")),
-      !r.urgent && [h("dt", {}, "Landlord"), h("dd", {}, r.answered ? "Has heard from you" : "Hasn't heard from you yet")],
-      h("dt", {}, "Property"), h("dd", {}, [r.property.name, r.property.address].filter(Boolean).join(", ")),
-      r.location && [h("dt", {}, "Where"), h("dd", {}, r.location)],
-      h("dt", {}, "Request"), h("dd", {}, `#${r.id}, reported ${clock(r.created)}`),
-      h("dt", {}, "Handed over"), h("dd", {}, clock(r.taken)));
+    const fact = (name, ...value) => h("div", {}, h("dt", {}, name), h("dd", {}, ...value));
+    const facts = h("dl", { class: "desk-facts" },
+      fact("Due", due(h, r, "By"), r.urgent && r.late && h("span", {}, "Nobody reached yet")),
+      !r.urgent && fact("Landlord", r.answered ? "Has heard from you" : "Hasn't heard from you yet"),
+      fact("Property", [r.property.name, r.property.address].filter(Boolean).join(", ")),
+      r.location && fact("Where", r.location),
+      fact("Reported", clock(r.created)),
+      fact("Handed over", clock(r.taken)));
     const said = data.words ? [data.words] : (r.details || "").split("\n").map((s) => s.trim()).filter(Boolean);
     const pics = data.photos.length > 0 && h("div", { class: "photos" }, data.photos.map((n) => photos.has(n)
       ? h("img", { src: `data:image/jpeg;base64,${photos.get(n)}`, alt: `The tenant's photo ${n}`,
         onclick: (e) => e.currentTarget.classList.toggle("big") })
       : h("span", { class: "slot" }, `Photo ${n}`)));
     const showNotes = sessionStorage.getItem(`${TABS}.notes`) === "1";
-    const homeNotes = data.home_notes.length > 0 && h("section", {},
-      h("button", { type: "button", class: "done-toggle", "aria-expanded": String(showNotes), onclick: () => {
+    const notesToggle = data.home_notes.length > 0 && h("button", { type: "button", class: "link small notes-toggle",
+      "aria-expanded": String(showNotes), onclick: () => {
         sessionStorage.setItem(`${TABS}.notes`, showNotes ? "0" : "1");
         draw();
-      } }, h("span", {}, "The home's notes ", h("span", { class: "n" }, data.home_notes.length))),
-      showNotes && data.home_notes.map((s) => h("div", { class: "home-note" },
+        content.querySelector(".notes-toggle").focus();
+      } }, "The home's notes ", h("span", { class: "n" }, data.home_notes.length));
+    const homeNotes = notesToggle && showNotes && h("div", { class: "home-notes" },
+      data.home_notes.map((s) => h("div", { class: `home-note${s.staff_only ? " staff" : ""}` },
         h("h3", {}, s.heading),   // a staff-only one says so itself ("Staff only: ...")
         s.text.split("\n").filter((l) => l.trim()).map((l) => h("p", {}, l)))));
     const tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Who" }, Object.entries(sides()).map(([key, label]) => h("button", {
@@ -235,18 +279,18 @@ async function one(main, { case_id }, ctx) {
         sessionStorage.setItem(`${TABS}.${id}`, key);
         draw();
         newDock();
+        content.querySelector("[role=tab][aria-selected=true]").focus();   // drawn again: the keyboard stays where it was
       } }, label, key === "notes" && data.notes.length > 0 && [" ", h("span", { class: "n" }, data.notes.length)])));
+    head.replaceChildren(h("a", { class: "link back phone-only", href: "#/desk" }, "All requests"),
+      h("h1", {}, r.summary), h("span", { class: "pill id" }, `#${r.id}`));
     content.replaceChildren(...[
-      h("a", { class: "link back phone-only", href: "#/desk" }, "All requests"),
-      h("h1", {}, r.summary),
       facts,
-      h("div", { class: "case-tools" }, backButton()),
       said.length > 0 && h("section", {}, h("h2", {}, "What the tenant reported"), said.map((s) => h("p", { class: "bubble" }, s)), pics),
       !said.length && pics && h("section", {}, h("h2", {}, "The tenant's photos"), pics),
-      homeNotes,
-      data.next_steps.length > 0 && h("section", { class: "ruled" }, h("h2", {}, "Apollo's next steps"),
+      data.next_steps.length > 0 && h("section", { class: "next" }, h("h2", {}, "Apollo's next steps"),
         data.next_steps.map((line) => h("p", {}, line))),
-      h("section", { class: "ruled desk-tabs" }, tabs, h("div", { role: "tabpanel" },
+      h("div", { class: "desk-tools" }, notesToggle, homeNotes, backButton()),
+      h("section", { class: "desk-tabs" }, tabs, h("div", { class: "tab-panel", role: "tabpanel" },
         mode === "claude" ? claude.body : mode === "notes" ? notes() : [people(mode), talk(mode)]))].filter(Boolean));
   }
 
@@ -263,7 +307,7 @@ async function one(main, { case_id }, ctx) {
       box.replaceChildren(h("p", { class: "done-msg", role: "status" }, out.done));
       setTimeout(() => { if (location.hash === `#/desk/${id}`) location.hash = "#/desk"; }, 2500);
     } }, "Yes, give it back"), h("button", { type: "button", class: "link", onclick: () => draw() }, "Cancel")));
-    box.append(h("button", { type: "button", class: "link small", onclick: ask }, "Give it back to the landlord"));
+    box.append(h("button", { type: "button", class: "link small quiet", onclick: ask }, "Give it back to the landlord"));
     return box;
   }
 
@@ -273,7 +317,7 @@ async function one(main, { case_id }, ctx) {
     const old = dock?.node;
     dock = mode === "claude" ? claudeDock() : mode === "notes" ? noteDock() : textDock(mode);
     if (old) old.replaceWith(dock.node);
-    else page.append(dock.node);
+    else rest.append(dock.node);
     keyboard(dock.node);
     fit(page, dock.node);
     say("");
@@ -288,7 +332,9 @@ async function one(main, { case_id }, ctx) {
     const box = h("textarea", { id: "desk-text", rows: 1, maxlength: 2000, placeholder: "Write a note for the Desk" });
     box.value = draft.text;
     const save = h("button", { type: "button", class: "primary" }, "Save note");
-    box.addEventListener("input", () => { grow(box); keep(id, "notes", { text: box.value }); });
+    const ready = () => { save.disabled = !box.value.trim(); };
+    ready();
+    box.addEventListener("input", () => { grow(box); keep(id, "notes", { text: box.value }); ready(); });
     save.addEventListener("click", async () => {
       if (!box.value.trim()) return;
       save.disabled = true;
@@ -299,9 +345,9 @@ async function one(main, { case_id }, ctx) {
         say("Note saved.");
         reload();
       }
-      save.disabled = false;
+      ready();
     });
-    const node = h("div", { class: "desk-dock" }, notice, h("div", { class: "desk-in" },
+    const node = h("div", { class: "desk-dock" }, notice, h("div", { class: "composer" },
       h("label", { class: "vh", for: "desk-text" }, "A note"), box, save));
     queueMicrotask(() => grow(box));
     return { node, people: () => {} };
@@ -324,7 +370,7 @@ async function one(main, { case_id }, ctx) {
       onclick: () => {
         const li = content.querySelector(`[data-person="${p.id}"]`);
         li?.querySelector(".who button")?.click();
-        li?.scrollIntoView({ block: "center", behavior: "smooth" });
+        li?.scrollIntoView({ block: "center" });
       } }, "I called them")));
 
     function showPeople() {
@@ -360,8 +406,8 @@ async function one(main, { case_id }, ctx) {
       go.textContent = to.length ? `Send to ${names(to)}` : "Send";
       go.disabled = !to.length;
       ahead.replaceChildren(...[
-        h("span", { class: "label" }, to.length ? `${names(to)} will read` : "Nobody here can get your text"),
-        h("p", { class: "bubble" }, shown),
+        h("div", { class: "draft" }, h("span", { class: "label" }, to.length ? `${names(to)} will read` : "Nobody here can get your text"),
+          h("p", { class: "text" }, shown)),
         side === "tenant" && shown.includes("$") && h("p", { class: "why" }, "There's a $ in this. Tenants don't see costs: "
           + "take it out unless you mean them to."),
         whys(),
@@ -423,12 +469,13 @@ async function one(main, { case_id }, ctx) {
       if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !go.disabled) go.click();
     });
     stage();
-    const node = h("div", { class: "desk-dock" }, notice, ahead, h("div", { class: "desk-in" }, label, box, go));
+    const node = h("div", { class: "desk-dock" }, notice, ahead, h("div", { class: "composer" }, label, box, go));
     queueMicrotask(() => grow(box));
     return { node, people: () => { if (!shown && !draft.unsure) showPeople(); } };
   }
 
-  const page = h("div", { class: "desk-page" }, content);
+  const rest = h("div", { class: "desk-rest" }, content);
+  const page = h("div", { class: "desk-page" }, head, rest);
   const mine = shownPage = {};
   const open = () => shownPage === mine && location.hash === `#/desk/${id}`;
   const beside = h("aside", { class: "desk-claude", "aria-label": "Claude" });
@@ -444,7 +491,9 @@ async function one(main, { case_id }, ctx) {
   const place = () => {
     if (!open()) return BESIDE.removeEventListener("change", place);
     if (BESIDE.matches) {
-      beside.replaceChildren(h("h2", {}, "Claude"), h("div", { class: "chat-scroll" }, claude.body), h("div", { class: "chat-dock" }, besideNotice, claude.input, claude.foot));
+      beside.replaceChildren(h("header", { class: "desk-head" }, h("h2", {}, "Claude"), claude.foot), h("div", { class: "desk-rest" },
+        h("div", { class: "chat-scroll", tabindex: "0", role: "region", "aria-label": "You and Claude" }, claude.body),
+        h("div", { class: "desk-dock" }, besideNotice, claude.input)));
       page.after(beside);
     } else beside.remove();
     if (!sides()[mode]) mode = "tenant";
@@ -457,8 +506,9 @@ async function one(main, { case_id }, ctx) {
   if (ctx.wide) {
     const listPane = main.querySelector(".pane-list");
     const scroll = listPane ? listPane.scrollTop : 0;
-    main.className = "split";
-    const pane = h("nav", { class: "pane-list", "aria-label": "Desk" }, ...deskList(listData, ctx, id));
+    main.className = "split desk-split";
+    const pane = h("nav", { class: "pane-list", "aria-label": "Desk" }, ...deskList(listData, ctx, id), deskStrip(listData, ctx, id));
+    minimize(pane, ctx);
     main.replaceChildren(pane, h("div", { class: `pane-content${claude ? " with-claude" : ""}` }, page));
     pane.scrollTop = scroll;
     if (claude) main.classList.add("wider");
@@ -492,7 +542,7 @@ async function one(main, { case_id }, ctx) {
 
 function grow(box) {
   box.style.height = "auto";
-  box.style.height = `${Math.min(box.scrollHeight + 2, 140)}px`;
+  box.style.height = `${Math.min(box.scrollHeight + box.offsetHeight - box.clientHeight, 140)}px`;
 }
 
 // On a phone the box sits at the bottom, above the keyboard when it's open (the visual viewport), and the page leaves room for it.
