@@ -4,6 +4,15 @@ Each version of the public site is named by its date (Pacific time), newest firs
 
 To publish a new version: set `VERSION` to today's date, run `python3 tools/build_pages.py`, add a section here, merge, then add the merge commit to its section.
 
+## 2026-12-24
+
+New texts beside the headline on Home (Alex: "Publish it").
+
+- The scrolling chat card is gone. Three short repairs play in large type instead: the tenant fixes the heat, the landlord confirms a plumber, and Apollo finds the likely cause of a dead stove burner.
+- The lines are written for the page and aren't Apollo's exact words, unlike before: the old chat was word for word and too long to read in passing. `assets/home.js` says which chats they come from.
+- The new texting they come from isn't live for tenants yet.
+- The demo films under it are unchanged.
+
 ## 2026-12-22
 
 The site on the Apollo design language, the same look as the dashboard (#33, `a93c561`).

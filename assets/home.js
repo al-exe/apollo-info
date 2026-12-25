@@ -1,34 +1,42 @@
-// Home page: the chat card plays a few short conversations from the landlord's side, the story list picks which demo video
-// is on screen, and the video plays while it's in view.
-// Every text below is word for word from Apollo's demo recordings (apollo repo,
-// demo-videos/2026-12-17-next-steps: h1-ac-out-on-friday, a4-oven-before-dinner-party, e1-gas-smell).
-// Apollo's texts are never edited here: to change one, take it from a newer recording.
+// Home page: the large texts beside the headline play three short repairs, the story list picks which demo video is on screen,
+// and the video plays while it's in view.
+// The texts are written for this page, short enough to read at a glance (Alex, 2026-12-24). They aren't Apollo's exact words:
+// the heat and the stove burner are shortened from two played chats of the new texting (apollo repo, branch singularity, tag mbs,
+// cases H3 and A18), the plumber is made up. Only show what Apollo can do: it passes on a visit, and never books one itself.
 (() => {
   "use strict";
 
+  // "pat" is the tenant, "ap" is Apollo, "mid" is what happens out of sight, "end" is what it meant for the landlord.
+  // The first one is also in index.html, still, for anyone without motion or scripts: tools/build_pages.py, CHAT.
   const CONVERSATIONS = [
-    // A tenant's request arrives, asked first, then next steps, unasked.
     [
-      ["in", "Pat Tenant at Maple Court sent a request.\n\nUrgent: AC stopped working this afternoon and it's really hot\n\n\"The AC stopped working this afternoon and it's really hot in here. It's Friday, so can someone come before the weekend?\"\n\nAsked: Can you manage for now, or do you need it by a certain day?\n\n\"I don't know if I can manage for now, but it is really hot in here and it would be great if someone could come before the weekend.\"\n\nAsked: Is only the AC broken, or are other things affected too? Anything else you notice about it, like a noise, a leak, marks, or something that sets it off? Have you tried anything so far?\n\n\"The only issue is that the AC stopped working this afternoon, and I haven't tried anything or noticed anything else.\"\n\nRequest #1001"],
-      ["in", "Next steps for request #1001, my suggestion (not checked):\n\nMost likely AC unit failure or thermostat issue.\n\nCall CoolFlow HVAC at 555-0188 to come before the weekend.\n\nTell the technician the AC stopped working this afternoon and no other issues were noticed.\n\nNot known yet: whether the thermostat is the cause or the AC unit itself is broken.\n\nTell me when someone's going and I'll let Pat know."],
+      ["pat", "the heat won’t come on"],
+      ["ap", "Is the thermostat screen on?"],
+      ["pat", "no it’s totally blank"],
+      ["ap", "That’s usually dead batteries. Can you try two new AAs?"],
+      ["pat", "that worked, it’s warming up!"],
+      ["end", "Fixed, and nobody bothered you."],
     ],
-    // A danger to life doesn't wait.
     [
-      ["in", "EMERGENCY case #1001 from Pat Tenant (tenant at Maple Court): gas smell.\n\n\"I can smell gas since they replaced the heater, and the alarm keeps going off.\"\n\nI sent them safety steps. Nobody has been sent to help: that's up to you.\n\nText GOT IT and I'll tell them you've seen this, or \"1001 on the way\" once someone is."],
-      ["in", "Update on EMERGENCY case #1001 from Pat Tenant (tenant at Maple Court):\n\n\"The alarm stopped. Can I go back in?\"\n\nText GOT IT and I'll tell them you've seen this, or \"1001 on the way\" once someone is."],
-      ["out", "What's happening at Pat's place?"],
-      ["in", "There's an open emergency request, number 1001. Pat reported a gas smell after the heater was replaced and the alarm was going off. Pat just texted that the alarm stopped and asked if they could go back in."],
+      ["pat", "it’s leaking under the sink"],
+      ["ap", "Can you put a bowl under it and send a photo?"],
+      ["pat", "here, it’s coming from the pipe"],
+      ["mid", "Apollo sends you the details. You pick a plumber."],
+      ["ap", "Your landlord confirmed a plumber for tomorrow at 9. Does that work?"],
+      ["pat", "yes, I’ll be home"],
+      ["end", "All you did was approve the decision."],
     ],
-    // The landlord's update reaches the tenant, after a YES.
     [
-      ["out", "The earliest any repair firm can come is Tuesday, and nothing is booked yet. Mark the oven in progress."],
-      ["in", "Mark this in progress? Oven not heating at all since yesterday (#1001)\n\nI'll text Pat Tenant at Maple Court your words:\n\n\"The earliest any repair firm can come is Tuesday, and nothing is booked yet.\"\n\nReply YES to approve or NO to skip."],
-      ["out", "YES"],
-      ["in", "Marked in progress. I texted Pat. (#1001)"],
+      ["pat", "the stove burner died again"],
+      ["ap", "What was done the last time?"],
+      ["pat", "new coil, third one this month"],
+      ["ap", "Then it may be the socket, not the coil. Do the other burners work?"],
+      ["pat", "yep, all of them"],
+      ["end", "You know what to check before anyone comes."],
     ],
   ];
 
-  const card = document.getElementById("live-chat");
+  const card = document.getElementById("live-texts");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (card && !reduce) playChat(card);
   setUpStories();
@@ -55,17 +63,13 @@
   }
 
   function playChat(card) {
-    const body = card.querySelector(".chat-body");
-    const toggle = card.querySelector(".chat-toggle");
-    const dots = document.createElement("div");
-    dots.className = "chat-dots";
-    dots.setAttribute("aria-hidden", "true");
-    dots.innerHTML = CONVERSATIONS.map(() => "<span></span>").join("");
-    card.appendChild(dots);
+    const air = card.querySelector(".texts-body");
+    const toggle = card.querySelector(".texts-toggle");
+    const dots = [...card.querySelectorAll(".texts-dots i")];
     card.classList.add("playing");
     toggle.hidden = false;
 
-    let paused = false, visible = true, wake = null;
+    let paused = false, visible = true, wake = null, all = [];
     const running = () => !paused && visible && !document.hidden;
     const resume = () => { if (running() && wake) { const w = wake; wake = null; w(); } };
     // Waits ms of running time: the clock stops while paused, scrolled away or in a hidden tab.
@@ -78,19 +82,6 @@
       };
       requestAnimationFrame(tick);
     });
-    // Scrolls the chat to y at a reading pace (px per second), pausing with the rest.
-    const scrollTo = (y, pace) => new Promise((done) => {
-      let last = performance.now();
-      const step = (now) => {
-        if (!running()) { wake = () => { last = performance.now(); requestAnimationFrame(step); }; return; }
-        const dist = y - body.scrollTop, move = Math.min(Math.abs(dist), pace * (now - last) / 1000);
-        last = now;
-        if (Math.abs(dist) < 1) { body.scrollTop = y; return done(); }
-        body.scrollTop += Math.sign(dist) * Math.max(move, 0.5);
-        requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    });
 
     toggle.addEventListener("click", () => {
       paused = !paused;
@@ -102,52 +93,56 @@
     new IntersectionObserver((seen) => { visible = seen[0].isIntersecting; resume(); }, { threshold: 0.2 }).observe(card);
     document.addEventListener("visibilitychange", resume);
 
-    const add = (cls, html) => {
+    // The newest text sits at the bottom, large. Each older one moves up, smaller and fainter. The closing line doesn't push the last text back.
+    const settle = () => {
+      let up = 0;
+      all.forEach((_, back) => {
+        const el = all[all.length - 1 - back];
+        const age = all[all.length - 1].classList.contains("end") ? Math.max(0, back - 1) : back;
+        const size = [1, 0.88, 0.78, 0.7][age] || 0.64;
+        el.style.transform = `translateY(${-up}px) scale(${size})`;
+        el.style.opacity = [1, 0.62, 0.38, 0.22][age] || 0.12;
+        up += el.offsetHeight * size + 24;
+      });
+    };
+    new ResizeObserver(settle).observe(air);
+
+    const add = (who, text) => {
       const el = document.createElement("div");
-      el.className = "bubble " + cls;
-      if (html) el.innerHTML = html; else el.textContent = "";
-      body.appendChild(el);
+      el.className = "text " + who;
+      if (who === "ap") {
+        el.append(...text.split(" ").map((word) => {
+          const w = document.createElement("span");
+          w.className = "word";
+          w.textContent = word + " ";
+          return w;
+        }));
+      } else el.textContent = text;
+      el.style.opacity = 0;
+      el.style.transform = "translateY(36px)";
+      air.appendChild(el);
+      all.push(el);
+      void el.offsetHeight;   // so it moves in from there
+      settle();
       return el;
     };
-    const bottom = () => Math.max(0, body.scrollHeight - body.clientHeight);
 
     (async () => {
-      // The page opens on the last conversation (the static one in index.html), then plays them in order.
-      body.scrollTop = bottom();
-      [...dots.children].forEach((d, i) => d.classList.toggle("on", i === CONVERSATIONS.length - 1));
-      await wait(3500);
       for (let round = 0; ; round = (round + 1) % CONVERSATIONS.length) {
-        body.classList.add("fade");
-        await wait(500);
-        body.replaceChildren();
-        body.scrollTop = 0;
-        body.classList.remove("fade");
-        [...dots.children].forEach((d, i) => d.classList.toggle("on", i === round));
-        await wait(400);
-        for (const [side, text] of CONVERSATIONS[round]) {
-          if (side === "in") {
-            const typing = add("incoming typing", "<i></i><i></i><i></i>");
-            await scrollTo(bottom(), 900);
-            await wait(1100);
-            typing.remove();
-          } else {
-            await wait(900);
-          }
-          const el = add(side === "in" ? "incoming" : "outgoing");
-          el.textContent = text;
-          // Show a long text from its top, then read down through it.
-          const top = el.offsetTop - 12;
-          if (el.offsetHeight > body.clientHeight * 0.6) {
-            await scrollTo(Math.min(top, bottom()), 900);
-            await wait(1400);
-            await scrollTo(bottom(), 65);
-            await wait(1800);
-          } else {
-            await scrollTo(bottom(), 900);
-            await wait(Math.min(3500, 900 + text.split(/\s+/).length * 60));
-          }
+        air.replaceChildren();
+        all = [];
+        dots.forEach((d, i) => d.classList.toggle("on", i === round));
+        await wait(350);
+        for (const [who, text] of CONVERSATIONS[round]) {
+          const el = add(who, text);
+          if (who === "ap") {
+            await wait(350);
+            for (const w of el.children) { w.classList.add("on"); await wait(75); }
+            await wait(1000);
+          } else await wait({ end: 4200, mid: 2600 }[who] || 1500);
         }
-        await wait(2600);
+        for (const el of all) el.style.opacity = 0;
+        await wait(900);
       }
     })();
   }
