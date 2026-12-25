@@ -160,7 +160,7 @@ def home():
         + (f'<span class="note">{p["status"]}</span>' if p["status"] else "") + "</a>"
         for p in PLANS)
     points = "".join(f"<div><h3>{e(h)}</h3><p>{e(x)}</p></div>" for h, x in YOURS)
-    body = f"""<section class="in hero"><div class="hero-copy"><h1>Your properties, managed by AI.</h1>
+    body = f"""<section class="in hero"><div class="hero-copy"><h1><span>Your properties,</span> <span>managed by AI.</span></h1>
 <p class="sub">When something breaks, tenants bother Apollo, not you.</p>
 <div class="actions"><a class="btn" href="join">Get started</a><a href="#how">Watch an example</a></div></div>
 <div class="hero-texts"><div class="texts" id="live-texts"><button class="texts-toggle" type="button" hidden aria-label="Pause the conversation"><svg viewBox="0 0 14 14" aria-hidden="true"><path class="i-pause" fill="currentColor" d="M3 2h3v10H3zM8 2h3v10H8z"/><path class="i-play" fill="currentColor" d="M3 1.5v11l9.5-5.5z" style="display:none"/></svg></button>
