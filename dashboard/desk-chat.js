@@ -87,7 +87,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
         h("button", { type: "button", class: "link small", onclick: (ev) => settle(ev, "drop") }, "Don't send"))],
       sending: () => h("p", { class: "by" }, "Sending…"),
       unsure: () => [h("p", { class: "why" }, e.why), h("div", { class: "buttons" }, send("Send again"))],
-      failed: () => h("p", { class: "why" }, `Not sent. ${e.why}`),
+      failed: () => h("p", { class: "why" }, e.why),
       sent: () => h("p", { class: "by" }, `Sent to ${e.goes_to}.`),
       dropped: () => h("p", { class: "by" }, "You didn't send this."),
       replaced: () => h("p", { class: "by" }, "Not sent: there's a newer draft."),
