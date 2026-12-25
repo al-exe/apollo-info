@@ -1,0 +1,195 @@
+// The operator and Claude on one request, for the Desk: what was said, what Claude did, and the texts it drafted, as it happens.
+// The API half is bot/desk_chat.py in the apollo repo, for the practice homes only so far. The Desk shows this only when the server
+// says `chat: true`. Claude can't text anyone: a draft goes when the operator presses Send on it here, and the server sends exactly
+// what the card showed, once. Everything Claude writes is put on the page as text (words() below), never as HTML.
+
+const LINK = /https:\/\/[^\s<>()[\]"'`]+[^\s<>()[\]"'`.,;:!?]/;
+const INLINE = new RegExp(`\\*\\*(.+?)\\*\\*|\`([^\`]+)\`|\\[([^\\]]+)\\]\\((${LINK.source})\\)|(${LINK.source})`, "g");
+
+function link(h, url, label) {
+  return h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, label);
+}
+
+// Bold, `code` and https links. Any other mark stays as typed.
+function inline(h, line) {
+  const out = [];
+  let from = 0;
+  for (const m of line.matchAll(INLINE)) {
+    out.push(line.slice(from, m.index));
+    if (m[1]) out.push(h("strong", {}, m[1]));
+    else if (m[2]) out.push(h("code", {}, m[2]));
+    else out.push(link(h, m[4] || m[5], m[3] || new URL(m[5]).hostname));
+    from = m.index + m[0].length;
+  }
+  return [...out, line.slice(from)];
+}
+
+// Paragraphs and simple lists.
+export function words(h, text) {
+  const out = [];
+  let list = null;
+  for (const line of text.split("\n")) {
+    const item = line.match(/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)$/);
+    if (item) {
+      const tag = item[1] ? "UL" : "OL";
+      if (list?.tagName !== tag) out.push(list = h(tag, item[2] && item[2] !== "1" ? { start: item[2] } : {}));
+      list.append(h("li", {}, inline(h, item[3])));
+    } else if (line.trim()) {
+      list = null;
+      const title = line.match(/^#{1,6}\s+(.*)$/);
+      out.push(h("p", {}, title ? h("strong", {}, inline(h, title[1])) : inline(h, line)));
+    }
+  }
+  return out;
+}
+
+const ASKS = ["What's likely wrong?", "What should I ask the tenant next?", "Does someone have to come?"];
+const TO = { tenant: "the tenant", landlord: "the landlord" };
+
+// ctx: the module's. post(path, body): the Desk's, which says what went wrong. changed(): something on the request did. draft: what was
+// typed before, and keep(text) keeps it. open(): whether this page is still the one shown.
+export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
+  const { api, h, icon } = ctx;
+  const nodes = new Map(), last = new Map();   // event n -> its node, and the event as last heard
+  let run = 0, rev = 0, caseRev = 0, state = {};
+
+  const log = h("div", { class: "chat-log", role: "log", "aria-label": "You and Claude" });
+  const start = h("div", { class: "chat-start" });
+  const status = h("p", { class: "chat-status", role: "status" });
+  const fresh = h("button", { type: "button", class: "link small", onclick: () => act({ do: "new" }) }, "New chat");
+  const cost = h("span", {});
+  const box = h("textarea", { id: "claude-text", rows: 1, maxlength: 6000, placeholder: "Ask Claude about this request" });
+  const go = h("button", { type: "button", class: "chat-go" });
+  box.value = draft;
+
+  const scroller = () => (log.closest(".chat-scroll") || document.scrollingElement);
+  const atEnd = () => { const s = scroller(); return s.scrollHeight - s.scrollTop - s.clientHeight < 120; };
+  const toEnd = () => { const s = scroller(); s.scrollTop = s.scrollHeight; };
+
+  async function act(body, path = "/chat") {
+    const ok = await post(path, body);
+    if (ok) look?.();
+    return ok;
+  }
+
+  // ---- what happened, one node each
+
+  function card(e) {
+    const send = (label) => h("button", { type: "button", class: "primary small", onclick: (ev) => settle(ev, "send") }, label);
+    const settle = async (ev, what) => {
+      ev.currentTarget.closest(".draft").querySelectorAll("button").forEach((b) => { b.disabled = true; });
+      if (!await act({ n: e.n, do: what }, "/chat/draft") && last.has(e.n)) draw(last.get(e.n));   // the reason is above the bar
+    };
+    const foot = {
+      waiting: () => [e.to === "tenant" && e.reads.includes("$") && h("p", { class: "why" }, "There's a $ in this. Tenants don't see costs: "
+          + "don't send it unless you mean them to."),
+      h("div", { class: "buttons" }, send(`Send to ${e.goes_to}`),
+        h("button", { type: "button", class: "link small", onclick: (ev) => settle(ev, "drop") }, "Don't send"))],
+      sending: () => h("p", { class: "by" }, "Sending…"),
+      unsure: () => [h("p", { class: "why" }, e.why), h("div", { class: "buttons" }, send("Send again"))],
+      failed: () => h("p", { class: "why" }, `Not sent. ${e.why}`),
+      sent: () => h("p", { class: "by" }, `Sent to ${e.goes_to}.`),
+      dropped: () => h("p", { class: "by" }, "You didn't send this."),
+      replaced: () => h("p", { class: "by" }, "Not sent: there's a newer draft."),
+    }[e.state];
+    return h("div", { class: `draft ${e.state}` }, h("span", { class: "by" }, e.state === "waiting" ? `Draft for ${TO[e.to]}. ${e.goes_to} would read:`
+      : `Draft for ${TO[e.to]}`), h("p", { class: "bubble" }, e.reads), foot && foot());
+  }
+
+  function node(e) {
+    if (e.kind === "you") return h("div", { class: "you" }, h("p", { class: "bubble" }, e.text));
+    if (e.kind === "claude") {
+      return h("div", { class: "claude" }, words(h, e.text), e.sources?.length > 0 && h("p", { class: "sources" }, "Sources: ",
+        e.sources.filter((s) => s.url.startsWith("https://")).flatMap((s, i) => [i > 0 && ", ", link(h, s.url, s.title)])));
+    }
+    if (e.kind === "draft") return card(e);
+    if (e.kind === "update") return h("p", { class: "update" }, e.text);
+    if (e.kind === "step") return h("p", { class: `step${e.ok === null ? " now" : ""}` }, e.text, e.ok === false && " (that didn't work)");
+    return h("p", { class: e.kind === "error" ? "why" : "update" }, e.text);
+  }
+
+  function draw(e) {
+    const drawn = node(e);
+    if (nodes.has(e.n)) nodes.get(e.n).replaceWith(drawn);
+    else log.append(drawn);
+    nodes.set(e.n, drawn);
+    last.set(e.n, e);
+  }
+
+  function bar() {
+    const stop = state.working && !box.value.trim();
+    go.replaceChildren(icon(stop ? "stop" : "send"));
+    go.setAttribute("aria-label", stop ? "Stop" : "Send to Claude");
+    go.disabled = state.key === false || (!stop && !box.value.trim());
+    log.setAttribute("aria-busy", String(Boolean(state.working)));
+    status.replaceChildren(...(state.key === false ? ["There's no Claude API key on OMEN, so Claude can't answer."]
+      : state.working ? [h("span", { class: "working" }, "Claude is working")]
+      : state.failed ? [h("button", { type: "button", class: "link small", onclick: () => act({ do: "again" }) }, "Try again")] : []));
+    fresh.hidden = !nodes.size;
+    cost.textContent = state.cost >= 0.005 ? `About $${state.cost.toFixed(2)} of API credit` : "";
+    start.hidden = nodes.size > 0 || state.key === false;
+  }
+
+  function show(got) {
+    const stick = atEnd(), first = !run;
+    if (got.run !== run) { nodes.clear(); last.clear(); log.replaceChildren(); }
+    ({ run, rev } = got);
+    state = got;
+    got.events.forEach(draw);
+    bar();
+    if (got.events.length && (first ? log.closest(".chat-scroll") : stick)) toEnd();
+    if (caseRev && got.case_rev !== caseRev) changed();
+    caseRev = got.case_rev;
+  }
+
+  // ---- the operator
+
+  async function send() {
+    const text = box.value.trim();
+    if (!text) return state.working ? act({ do: "stop" }) : null;
+    go.disabled = true;
+    if (await act({ text })) {
+      if (box.value.trim() === text) { box.value = ""; keep(""); grow(box); }
+      requestAnimationFrame(toEnd);
+    }
+    bar();
+    return null;
+  }
+  go.addEventListener("click", send);
+  box.addEventListener("input", () => { grow(box); keep(box.value); bar(); });
+  box.addEventListener("keydown", (e) => {   // Enter sends, as in a chat. On a phone it's a new line
+    if (e.key !== "Enter" || e.isComposing || e.shiftKey || (!matchMedia("(pointer: fine)").matches && !e.metaKey && !e.ctrlKey)) return;
+    e.preventDefault();
+    if (box.value.trim() && !go.disabled) send();
+  });
+  start.append(h("p", { class: "muted" }, "Claude can open this request, look things up, keep notes and draft texts. Nothing is texted until you press Send on it."),
+    h("div", { class: "asks" }, ASKS.map((q) => h("button", { type: "button", onclick: () => {
+      box.value = q; keep(q); grow(box); bar(); box.focus();
+    } }, q))));
+
+  // ---- what's new, asked for again and again: the server answers as soon as there is something, or after 7 seconds
+  let look = null;   // ends a pause early
+  const pause = (ms) => new Promise((done) => { look = done; setTimeout(done, ms); });
+  async function watch() {
+    let trouble = 0;
+    while (open()) {
+      if (document.visibilityState !== "visible") { await pause(1000); continue; }
+      try {
+        const got = await api("GET", `/desk/${encodeURIComponent(id)}/chat/${run}/${rev}`);
+        if (!open()) return;
+        if (got.run) show(got);
+        trouble = 0;
+      } catch (e) {
+        if (e.message === "signed out" || e.status === 404) return;
+        await pause(Math.min(15000, 1000 * 2 ** trouble++));
+      }
+    }
+  }
+
+  bar();
+  start.hidden = fresh.hidden = true;   // until the first answer says what there is
+  const input = h("div", { class: "chat-in" }, h("label", { class: "vh", for: "claude-text" }, "Ask Claude about this request"), box, go);
+  const foot = h("p", { class: "chat-foot" }, cost, fresh);
+  queueMicrotask(() => grow(box));
+  return { body: h("div", { class: "chat-body" }, start, log, status), input, foot, watch, toEnd };
+}
