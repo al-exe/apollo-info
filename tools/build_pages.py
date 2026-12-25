@@ -132,12 +132,14 @@ YOURS = [
     ("It says when it doesn’t know.", "Apollo answers tenants from the details you give it. If the answer isn’t there, it says so and offers to ask you."),
 ]
 
-# The static chat is the last conversation home.js plays; its texts are word for word from Apollo's demo recordings.
+# The first conversation home.js plays, still, for anyone without motion or scripts. assets/home.js says where the texts come from.
 CHAT = [
-    ("outgoing", "The earliest any repair firm can come is Tuesday, and nothing is booked yet. Mark the oven in progress."),
-    ("incoming", "Mark this in progress? Oven not heating at all since yesterday (#1001)\n\nI'll text Pat Tenant at Maple Court your words:\n\n\"The earliest any repair firm can come is Tuesday, and nothing is booked yet.\"\n\nReply YES to approve or NO to skip."),
-    ("outgoing", "YES"),
-    ("incoming", "Marked in progress. I texted Pat. (#1001)"),
+    ("pat", "the heat won’t come on"),
+    ("ap", "Is the thermostat screen on?"),
+    ("pat", "no it’s totally blank"),
+    ("ap", "That’s usually dead batteries. Can you try two new AAs?"),
+    ("pat", "that worked, it’s warming up!"),
+    ("end", "Fixed, and nobody bothered you."),
 ]
 
 
@@ -147,7 +149,7 @@ def bar(n):
 
 
 def home():
-    chat = "".join(f'<div class="bubble {c}">{e(t)}</div>' for c, t in CHAT)
+    chat = "".join(f'<div class="text {c}">{e(t)}</div>' for c, t in CHAT)
     stories = "".join(
         f'<button class="story" type="button" aria-pressed="{"true" if i == 0 else "false"}" data-film="{f}" data-alt="{e(a)}"><strong>{e(t)}</strong><span>{e(x)}</span></button>'
         for i, (t, x, f, a) in enumerate(STORIES))
@@ -161,9 +163,9 @@ def home():
     body = f"""<section class="in hero"><div class="hero-copy"><h1>Your properties, managed by AI.</h1>
 <p class="sub">When something breaks, tenants bother Apollo, not you.</p>
 <div class="actions"><a class="btn" href="join">Get started</a><a href="#how">Watch an example</a></div></div>
-<div class="hero-chat"><div class="chat" id="live-chat"><button class="chat-toggle" type="button" hidden aria-label="Pause the conversation"><svg viewBox="0 0 14 14" aria-hidden="true"><path class="i-pause" fill="currentColor" d="M3 2h3v10H3zM8 2h3v10H8z"/><path class="i-play" fill="currentColor" d="M3 1.5v11l9.5-5.5z" style="display:none"/></svg></button>
-<p class="sr-only">Example texts from the landlord’s side: Apollo passes on a tenant’s repair request with suggested next steps, a gas smell reaches the landlord at once, and the landlord’s update is passed to the tenant after a YES.</p>
-<div class="chat-body" aria-hidden="true">{chat}</div></div></div></section>
+<div class="hero-texts"><div class="texts" id="live-texts"><button class="texts-toggle" type="button" hidden aria-label="Pause the conversation"><svg viewBox="0 0 14 14" aria-hidden="true"><path class="i-pause" fill="currentColor" d="M3 2h3v10H3zM8 2h3v10H8z"/><path class="i-play" fill="currentColor" d="M3 1.5v11l9.5-5.5z" style="display:none"/></svg></button>
+<p class="sr-only">Three short examples. The heat won’t come on: Apollo has the tenant put new batteries in the thermostat, and it works. A pipe leaks under the sink: Apollo sends the landlord the details, the landlord picks a plumber, and Apollo checks the time with the tenant. A stove burner keeps dying: Apollo finds out it may be the socket, not the coil.</p>
+<div class="texts-body" aria-hidden="true">{chat}</div><div class="texts-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div></div></div></section>
 <section class="rule" id="how"><div class="in how"><h2 class="h2">See what happens when a tenant needs something.</h2>
 <div class="stories"><div class="story-list" role="group" aria-label="Examples">{stories}</div>
 <div class="story-film"><video id="film" class="autoplay" muted loop playsinline controls preload="none" poster="assets/video/{f0}.jpg" aria-label="{e(a0)}"><source src="assets/video/{f0}.mp4" type="video/mp4"></video></div></div></div></section>
