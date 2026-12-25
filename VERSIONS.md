@@ -6,7 +6,7 @@ To publish a new version: set `VERSION` to today's date, run `python3 tools/buil
 
 ## 2026-12-24
 
-New texts beside the headline on Home (Alex: "Publish it").
+New texts beside the headline on Home (#46, `64cabd9`; Alex: "Publish it").
 
 - The scrolling chat card is gone. Three short repairs play in large type instead: the tenant fixes the heat, the landlord confirms a plumber, and Apollo finds the likely cause of a dead stove burner.
 - The lines are written for the page and aren't Apollo's exact words, unlike before: the old chat was word for word and too long to read in passing. `assets/home.js` says which chats they come from.
