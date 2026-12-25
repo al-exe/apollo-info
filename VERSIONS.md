@@ -4,6 +4,12 @@ Each version of the public site is named by its date (Pacific time), newest firs
 
 To publish a new version: set `VERSION` to today's date, run `python3 tools/build_pages.py`, add a section here, merge, then add the merge commit to its section.
 
+## 2026-12-25
+
+One sentence in the guide, for the new texting (MBS-Tandem), where one YES covers a repair.
+
+- The guide's first page adds "After your YES to a repair, Apollo may send your landlord more about that repair without asking again." (Alex, 2026-12-25: "Approve the sentence").
+
 ## 2026-12-24
 
 New texts beside the headline on Home (#46, `64cabd9`; Alex: "Publish it").
