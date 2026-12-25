@@ -12,6 +12,7 @@ New texts beside the headline on Home (#46, `64cabd9`; Alex: "Publish it").
 - The lines are written for the page and aren't Apollo's exact words, unlike before: the old chat was word for word and too long to read in passing. `assets/home.js` says which chats they come from.
 - The new texting they come from isn't live for tenants yet.
 - The demo films under it are unchanged.
+- The line under the headline is now "Tenants text Apollo. You take it easy." (Alex), in link previews too.
 - The headline keeps its two lines at every width. The wider texts had squeezed it onto four on smaller windows.
 
 ## 2026-12-22

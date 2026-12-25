@@ -161,7 +161,7 @@ def home():
         for p in PLANS)
     points = "".join(f"<div><h3>{e(h)}</h3><p>{e(x)}</p></div>" for h, x in YOURS)
     body = f"""<section class="in hero"><div class="hero-copy"><h1><span>Your properties,</span> <span>managed by AI.</span></h1>
-<p class="sub">When something breaks, tenants bother Apollo, not you.</p>
+<p class="sub">Tenants text Apollo. You take it easy.</p>
 <div class="actions"><a class="btn" href="join">Get started</a><a href="#how">Watch an example</a></div></div>
 <div class="hero-texts"><div class="texts" id="live-texts"><button class="texts-toggle" type="button" hidden aria-label="Pause the conversation"><svg viewBox="0 0 14 14" aria-hidden="true"><path class="i-pause" fill="currentColor" d="M3 2h3v10H3zM8 2h3v10H8z"/><path class="i-play" fill="currentColor" d="M3 1.5v11l9.5-5.5z" style="display:none"/></svg></button>
 <p class="sr-only">Three short examples. The heat won’t come on: Apollo has the tenant put new batteries in the thermostat, and it works. A pipe leaks under the sink: Apollo sends the landlord the details, the landlord picks a plumber, and Apollo checks the time with the tenant. A stove burner keeps dying: Apollo finds out it may be the socket, not the coil.</p>
@@ -174,7 +174,7 @@ def home():
 <section class="band"><div class="in"><h2><span>Next time something breaks,</span> <span>let Apollo handle it.</span></h2><a class="btn" href="join">Get started</a></div></section>
 """
     return (head("Your properties, managed by AI | Apollo",
-                 "When something breaks, tenants bother Apollo, not you. It asks the questions and sends you the answers.", "home", shared="Your properties, managed by AI")
+                 "Tenants text Apollo. You take it easy.", "home", shared="Your properties, managed by AI")
             + body + foot(f'<script src="assets/home.js?v={VERSION}" defer></script>'))
 
 
