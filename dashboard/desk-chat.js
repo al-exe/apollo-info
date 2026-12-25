@@ -57,13 +57,16 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
   const start = h("div", { class: "chat-start" });
   const status = h("p", { class: "chat-status", role: "status" });
   const fresh = h("button", { type: "button", class: "link small", onclick: () => act({ do: "new" }) }, "New chat");
-  const cost = h("span", {});
+  const cost = h("span", { class: "chat-cost" });
   const models = h("span", { class: "chat-models", role: "group", "aria-label": "Which Claude answers" });
   const box = h("textarea", { id: "claude-text", rows: 1, maxlength: 6000, placeholder: "Ask Claude about this request" });
   const go = h("button", { type: "button", class: "chat-go" });
   box.value = draft;
 
-  const scroller = () => (log.closest(".chat-scroll") || document.scrollingElement);
+  function scroller() {   // Claude's own card, the request's card when it's a tab in it, or the page on a phone
+    for (let el = log.parentElement; el && el !== document.body; el = el.parentElement) if (getComputedStyle(el).overflowY === "auto") return el;
+    return document.scrollingElement;
+  }
   const atEnd = () => { const s = scroller(); return s.scrollHeight - s.scrollTop - s.clientHeight < 120; };
   const toEnd = () => { const s = scroller(); s.scrollTop = s.scrollHeight; };
 
@@ -85,7 +88,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
       waiting: () => [e.to === "tenant" && e.reads.includes("$") && h("p", { class: "why" }, "There's a $ in this. Tenants don't see costs: "
           + "don't send it unless you mean them to."),
       h("div", { class: "buttons" }, send(`Send to ${e.goes_to}`),
-        h("button", { type: "button", class: "link small", onclick: (ev) => settle(ev, "drop") }, "Don't send"))],
+        h("button", { type: "button", class: "link small quiet", onclick: (ev) => settle(ev, "drop") }, "Don't send"))],
       sending: () => h("p", { class: "by" }, "Sending…"),
       unsure: () => [h("p", { class: "why" }, e.why), h("div", { class: "buttons" }, send("Send again"))],
       failed: () => h("p", { class: "why" }, e.why),
@@ -93,8 +96,11 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
       dropped: () => h("p", { class: "by" }, "You didn't send this."),
       replaced: () => h("p", { class: "by" }, "Not sent: there's a newer draft."),
     }[e.state];
-    return h("div", { class: `draft ${e.state}` }, h("span", { class: "by" }, e.state === "waiting" ? `Draft for ${TO[e.to]}. ${e.goes_to} would read:`
-      : `Draft for ${TO[e.to]}`), h("p", { class: "bubble" }, e.reads), foot && foot());
+    if (["dropped", "replaced"].includes(e.state)) {   // done with: one line, and its text a press away
+      return h("details", { class: "draft past" }, h("summary", {}, `Draft for ${TO[e.to]}. `, foot().textContent), h("p", { class: "text" }, e.reads));
+    }
+    return h("div", { class: `draft ${e.state}` }, h("span", { class: "label" }, e.state === "waiting" ? `Draft for ${TO[e.to]}. ${e.goes_to} would read:`
+      : `Draft for ${TO[e.to]}`), h("p", { class: "text" }, e.reads), foot && foot());
   }
 
   function node(e) {
@@ -127,7 +133,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
       : state.working ? [h("span", { class: "working" }, "Claude is working")]
       : state.failed ? [h("button", { type: "button", class: "link small", onclick: () => act({ do: "again" }) }, "Try again")] : []));
     fresh.hidden = !nodes.size;
-    cost.textContent = state.cost >= 0.005 ? `About $${state.cost.toFixed(2)} of API credit` : "";
+    cost.replaceChildren(...(state.cost >= 0.005 ? [`About $${state.cost.toFixed(2)}`, h("span", { class: "of" }, " of API credit")] : []));
     start.hidden = nodes.size > 0 || state.key === false;
     pick();
   }
@@ -200,7 +206,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
 
   bar();
   start.hidden = fresh.hidden = true;   // until the first answer says what there is
-  const input = h("div", { class: "chat-in" }, h("label", { class: "vh", for: "claude-text" }, "Ask Claude about this request"), box, go);
+  const input = h("div", { class: "composer" }, h("label", { class: "vh", for: "claude-text" }, "Ask Claude about this request"), box, go);
   const foot = h("div", { class: "chat-foot" }, models, cost, fresh);
   queueMicrotask(() => grow(box));
   return { body: h("div", { class: "chat-body" }, start, log, status), input, foot, watch, toEnd };
