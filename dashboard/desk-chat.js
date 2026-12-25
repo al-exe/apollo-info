@@ -58,6 +58,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
   const status = h("p", { class: "chat-status", role: "status" });
   const fresh = h("button", { type: "button", class: "link small", onclick: () => act({ do: "new" }) }, "New chat");
   const cost = h("span", {});
+  const models = h("span", { class: "chat-models", role: "group", "aria-label": "Which Claude answers" });
   const box = h("textarea", { id: "claude-text", rows: 1, maxlength: 6000, placeholder: "Ask Claude about this request" });
   const go = h("button", { type: "button", class: "chat-go" });
   box.value = draft;
@@ -128,6 +129,17 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
     fresh.hidden = !nodes.size;
     cost.textContent = state.cost >= 0.005 ? `About $${state.cost.toFixed(2)} of API credit` : "";
     start.hidden = nodes.size > 0 || state.key === false;
+    pick();
+  }
+
+  // Opus or Sonnet, for the next message on. The server says which there are: one from before this says none, and nothing shows
+  function pick() {
+    const all = Object.entries(state.key === false ? {} : state.models || {});
+    if (models.childElementCount !== all.length) {
+      models.replaceChildren(...all.map(([id, name]) => h("button", { type: "button", "data-model": id, title: `Claude ${name}`,
+        onclick: () => state.model !== id && act({ do: "model", model: id }) }, name.split(" ")[0])));
+    }
+    models.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.model === state.model)));
   }
 
   function show(got) {
@@ -189,7 +201,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
   bar();
   start.hidden = fresh.hidden = true;   // until the first answer says what there is
   const input = h("div", { class: "chat-in" }, h("label", { class: "vh", for: "claude-text" }, "Ask Claude about this request"), box, go);
-  const foot = h("p", { class: "chat-foot" }, cost, fresh);
+  const foot = h("div", { class: "chat-foot" }, models, cost, fresh);
   queueMicrotask(() => grow(box));
   return { body: h("div", { class: "chat-body" }, start, log, status), input, foot, watch, toEnd };
 }
