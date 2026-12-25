@@ -93,19 +93,31 @@
     new IntersectionObserver((seen) => { visible = seen[0].isIntersecting; resume(); }, { threshold: 0.2 }).observe(card);
     document.addEventListener("visibilitychange", resume);
 
-    // The newest text sits at the bottom, large. Each older one moves up, smaller and fainter. The closing line doesn't push the last text back.
-    const settle = () => {
+    // The newest text is lowest and large. Each older one moves up, smaller and fainter. The closing line doesn't push the last text back.
+    // Together they stay in the middle of the space, so a new conversation starts level with the headline.
+    const settle = (fresh) => {
       let up = 0;
-      all.forEach((_, back) => {
+      const spots = all.map((_, back) => {
         const el = all[all.length - 1 - back];
         const age = all[all.length - 1].classList.contains("end") ? Math.max(0, back - 1) : back;
         const size = [1, 0.88, 0.78, 0.7][age] || 0.64;
-        el.style.transform = `translateY(${-up}px) scale(${size})`;
-        el.style.opacity = [1, 0.62, 0.38, 0.22][age] || 0.12;
+        const spot = { el, up, size, opacity: [1, 0.62, 0.38, 0.22][age] || 0.12 };
         up += el.offsetHeight * size + 24;
+        return spot;
       });
+      const lift = Math.max(0, (air.clientHeight - up + 24) / 2);
+      if (fresh) {
+        fresh.style.transition = "none";   // it starts just under its place, then moves in
+        fresh.style.transform = `translateY(${36 - lift}px)`;
+        void fresh.offsetHeight;
+        fresh.style.transition = "";
+      }
+      for (const { el, up, size, opacity } of spots) {
+        el.style.transform = `translateY(${-up - lift}px) scale(${size})`;
+        el.style.opacity = opacity;
+      }
     };
-    new ResizeObserver(settle).observe(air);
+    new ResizeObserver(() => settle()).observe(air);
 
     const add = (who, text) => {
       const el = document.createElement("div");
@@ -119,11 +131,9 @@
         }));
       } else el.textContent = text;
       el.style.opacity = 0;
-      el.style.transform = "translateY(36px)";
       air.appendChild(el);
       all.push(el);
-      void el.offsetHeight;   // so it moves in from there
-      settle();
+      settle(el);
       return el;
     };
 

@@ -13,6 +13,7 @@ New texts beside the headline on Home (#46, `64cabd9`; Alex: "Publish it").
 - The new texting they come from isn't live for tenants yet.
 - The demo films under it are unchanged.
 - The line under the headline is now "Tenants text Apollo. You take it easy." (Alex), in link previews too.
+- On a computer the first screen sits in the middle of the window, and each chat starts level with the headline.
 - The headline keeps its two lines at every width. The wider texts had squeezed it onto four on smaller windows.
 
 ## 2026-12-22
