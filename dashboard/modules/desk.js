@@ -73,26 +73,6 @@ async function getList(api, fresh = false) {
   return data;
 }
 
-// The list beside a request can be minimized to a strip, and stays as it was left, on this device.
-const LIST = "apollo.dashboard.desk.list";
-function minimize(pane, { h, icon }) {
-  const button = h("button", { type: "button", class: "list-toggle", onclick: () => {
-    const mini = !pane.classList.contains("mini");
-    try { localStorage.setItem(LIST, mini ? "mini" : ""); } catch {}
-    set(mini);
-  } }, icon("list"));
-  const set = (mini) => {
-    pane.classList.toggle("mini", mini);
-    button.setAttribute("aria-expanded", String(!mini));
-    button.setAttribute("aria-label", mini ? "Show the list of requests" : "Minimize the list of requests");
-    button.title = mini ? "Show the list" : "Minimize the list";
-  };
-  let mini = false;
-  try { mini = localStorage.getItem(LIST) === "mini"; } catch {}
-  set(mini);
-  pane.prepend(button);
-}
-
 function deskList(data, ctx, current) {
   const { h } = ctx;
   ctx.setBadge("desk", data.requests.filter((r) => r.waiting_on === "you").length);
@@ -479,7 +459,6 @@ async function one(main, { case_id }, ctx) {
     const scroll = listPane ? listPane.scrollTop : 0;
     main.className = "split";
     const pane = h("nav", { class: "pane-list", "aria-label": "Desk" }, ...deskList(listData, ctx, id));
-    minimize(pane, ctx);
     main.replaceChildren(pane, h("div", { class: `pane-content${claude ? " with-claude" : ""}` }, page));
     pane.scrollTop = scroll;
     if (claude) main.classList.add("wider");
