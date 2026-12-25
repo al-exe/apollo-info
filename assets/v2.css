@@ -26,6 +26,8 @@ svg{display:block}
 
 /* the texts beside the headline: the tenant's in blue on the right, Apollo's plain with its mark. Still until home.js plays them */
 .texts{position:relative;padding-bottom:60px}
+/* beside each other: the hero fills the window and sits in its middle. The header is 88px, so the bottom has 88px more than the top; the dots and pause hang in it */
+@media(min-width:992px){.hero{min-height:calc(100svh - 88px);padding-block:16px 104px}.hero .texts{padding-bottom:0}.hero .texts-toggle{bottom:-60px}.hero .texts-dots{bottom:-42px}.hero .playing .texts-body{height:clamp(360px,100svh - 210px,500px)}}
 .texts-body{display:flex;flex-direction:column;gap:22px}
 .text{position:relative;width:fit-content;font-size:27px;line-height:1.28;letter-spacing:-.025em}
 .text.pat{align-self:flex-end;max-width:84%;background:var(--btn);color:var(--btn-ink);border-radius:26px 26px 7px 26px;padding:13px 21px 14px;transform-origin:100% 100%}
