@@ -52,6 +52,7 @@ export function icon(name) {
     back: [["path", { d: "M15 5l-7 7 7 7" }]],
     pencil: [["path", { d: "M4 20h4L19 9l-4-4L4 16z" }]],
     send: [["path", { d: "M12 19V5M5 12l7-7 7 7" }]],
+    list: [["rect", { x: 3, y: 4.5, width: 18, height: 15, rx: 2.5 }], ["path", { d: "M9 4.5v15" }]],
     stop: [["rect", { x: 7, y: 7, width: 10, height: 10, rx: 1.5, fill: "currentColor" }]],
   }[name];
   for (const [tag, attrs] of shapes) {

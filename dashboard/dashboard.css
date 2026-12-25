@@ -392,6 +392,9 @@ textarea.input{resize:vertical;min-height:68px}
 .chat-foot{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .chat-foot:not(:has(>:not([hidden]):not(:empty))){display:none}
 .chat-foot .link{margin:-10px 0 -10px auto}
+.chat-models{display:flex;flex-shrink:0;gap:12px}
+.chat-models button{min-height:44px;margin:-10px 0;padding:0;border:0;background:none;color:var(--muted);font:inherit;cursor:pointer}
+.chat-models button[aria-pressed=true]{color:var(--btn);font-weight:600}
 
 /* the pretend phones, in demo mode: one under the other on a phone, side by side on a computer, each with its own scroll */
 .phones{display:grid;gap:16px}
@@ -420,6 +423,13 @@ textarea.input{resize:vertical;min-height:68px}
   .split>.pane-list{width:400px;flex-shrink:0;overflow-y:auto;position:sticky;top:var(--top);
     align-self:flex-start;height:calc(100vh - var(--top));height:calc(100dvh - var(--top))}
   .split>.pane-list .page{padding:24px 12px 32px 16px;gap:20px}
+  .list-toggle{position:absolute;top:16px;right:8px;z-index:6;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:8px;
+    background:none;color:var(--muted)}
+  .list-toggle:hover{background:var(--soft);color:var(--ink)}
+  .list-toggle svg{width:20px;height:20px}
+  .split>.pane-list.mini{width:56px;overflow:hidden}
+  .mini>.page{display:none}
+  .mini .list-toggle{right:6px}
   .split>.pane-list .filters{margin:-14px 0 -12px}
   .split>.pane-list .list-head{top:0;gap:20px;margin:-24px -12px 0 -16px;padding:24px 12px 12px 16px}
   .case-head{margin:-26px -28px 0;padding:26px 28px 12px;background:var(--page);border-radius:10px 10px 0 0}
@@ -488,7 +498,7 @@ textarea.input{resize:vertical;min-height:68px}
   .wider>.pane-list{width:clamp(270px,22vw,360px)}
   .split>.pane-content.with-claude{flex-direction:row;align-items:stretch}
   .with-claude>.desk-page{flex:1 1 0}
-  .desk-claude{flex:0 0 clamp(380px,32vw,520px);box-sizing:border-box;display:flex;flex-direction:column;position:sticky;top:var(--top);
+  .desk-claude{flex:1 1 0;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;position:sticky;top:var(--top);
     height:calc(100vh - var(--top));height:calc(100dvh - var(--top));background:var(--page);border-left:1px solid var(--line)}
   .desk-claude>h2{padding:20px 20px 10px;font-size:16px;letter-spacing:-.02em}
   .chat-scroll{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 16px}
