@@ -8,6 +8,7 @@ To publish a new version: set `VERSION` to today's date, run `python3 tools/buil
 
 - The header stays at the top of every page as you scroll. On phones it's a little slimmer.
 - Home's closing banner no longer has a Get started button. The ones in the header, beside the headline and in the footer stay.
+- Headings are set a little less tight, so no line shows where two letters met (Alex).
 
 ## 2026-12-24
 
