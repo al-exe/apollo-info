@@ -70,12 +70,12 @@
   --bp-wide: 1280px;
   --font-sans: Inter, system-ui, -apple-system, sans-serif;
 }
-.text-title-large { font-family: var(--font-sans); font-size: 28px; line-height: 1.1; font-weight: 650; letter-spacing: -0.04em; }
-.text-title { font-family: var(--font-sans); font-size: 24px; line-height: 1; font-weight: 650; letter-spacing: -0.04em; }
-.text-title-request { font-family: var(--font-sans); font-size: 22px; line-height: 1.2; font-weight: 650; letter-spacing: -0.035em; }
-.text-title-sheet { font-family: var(--font-sans); font-size: 17px; line-height: 1.3; font-weight: 650; letter-spacing: -0.03em; }
-.text-step-heading { font-family: var(--font-sans); font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; }
-.text-heading { font-family: var(--font-sans); font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; }
+.text-title-large { font-family: var(--font-sans); font-size: 28px; line-height: 1.1; font-weight: 650; letter-spacing: -.01em; }
+.text-title { font-family: var(--font-sans); font-size: 24px; line-height: 1; font-weight: 650; letter-spacing: -.01em; }
+.text-title-request { font-family: var(--font-sans); font-size: 22px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em; }
+.text-title-sheet { font-family: var(--font-sans); font-size: 17px; line-height: 1.3; font-weight: 650; letter-spacing: -.01em; }
+.text-step-heading { font-family: var(--font-sans); font-size: 16px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }
+.text-heading { font-family: var(--font-sans); font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }
 .text-body { font-family: var(--font-sans); font-size: 15px; line-height: 1.45; font-weight: 400; letter-spacing: -0.015em; }
 .text-reading { font-family: var(--font-sans); font-size: 14.5px; line-height: 1.5; font-weight: 400; letter-spacing: -0.015em; }
 .text-input { font-family: var(--font-sans); font-size: 16px; line-height: 1.35; font-weight: 400; letter-spacing: -0.015em; }

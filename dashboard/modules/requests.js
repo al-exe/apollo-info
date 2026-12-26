@@ -1,12 +1,12 @@
 // The Dashboard: every request at the properties you may see, in one list (Needs you, Moving, Done), and one request. It's the Desk's
 // twin (Alex, 2026-12-25: "it's almost the same as desk, minus the claude chat. Please build it like a mirror"): the same list that
-// minimizes, the same card with Details, a summary and tabs, and the same box at the bottom. Where the Desk writes a text, a landlord
-// changes the status, with words of their own. On a wide window the conversation is a second card, where the Desk has Claude.
+// minimizes, the same card with Details, a summary and tabs, and the same box at the bottom, for notes. On a wide window the conversation
+// is a second card, where the Desk has Claude.
 // The API half is bot/dashboard/modules/requests.py in the apollo repo, which decides who sees and changes what; nothing here
 // is a security check.
 //
-// A status change is a landlord's YES, in two presses as on the Desk: Preview shows exactly what the tenant will read, then Send.
-// Operators and admins see why they can't change a status yet (deliberation item al-exe/apollo#162).
+// Nobody writes to a tenant from here (Alex, 2026-12-25). A landlord reads their own texts with Apollo about the request, answers
+// by texting Apollo, and can hand it over to Apollo Operations where the home has that. Apollo's team sees what the tenant reported.
 
 import { clock, details, fit, grow, keyboard, minimize } from "../parts.js?v=1";
 
@@ -138,8 +138,8 @@ function welcome(h, data, ctx) {
       card("What your tenants get", "One number to text about the home. Apollo asks what's wrong, suggests one safe thing "
         + "to try, and sends you a request ready to act on. They never pay, and nothing is sent without their YES, except an "
         + "obvious danger to life."),
-      card("What you'll do here", "Open a request, read your tenant's own words and Apollo's next step, then change its "
-        + "status. Your tenant reads exactly what you see before you press Send.")))];
+      card("What you'll do here", "Open a request to read your tenant's own words, Apollo's next step and your texts with "
+        + "Apollo about it. To answer, text Apollo.")))];
 }
 
 // The first case to open on a computer: what needs you, else what's moving, else the latest done.
@@ -180,7 +180,8 @@ async function request(main, { case_id: id }, ctx) {
   if (ctx.stale()) return;
   let data = got, pane = null, dock = null;
   let full = false;   // the conversation has the whole card
-  let mode = sessionStorage.getItem(`${TABS}.${id}`) === "notes" ? "notes" : "tenant";
+  let mode = sessionStorage.getItem(`${TABS}.${id}`) === "notes" ? "notes" : "talk";
+  const landlord = ctx.me?.user?.role === "landlord";
   const tenant = first(data.request.reporter);
   const head = h("header", { class: "desk-head" }), content = h("div", { class: "case desk" });
   const notice = h("p", { class: "desk-notice", role: "status", "aria-live": "polite" });
@@ -188,7 +189,7 @@ async function request(main, { case_id: id }, ctx) {
   const page = h("article", { class: "desk-page" }, head, rest);
   const talkHead = h("header", { class: "desk-head talk-head" }), talkScroll = h("div", { class: "chat-scroll", tabindex: "0", role: "region", "aria-label": "Conversation" });
   const talkRest = h("div", { class: "desk-rest" }, talkScroll);
-  const beside = h("section", { class: "desk-claude", "aria-label": `${tenant} and notes` }, talkHead, talkRest);
+  const beside = h("section", { class: "desk-claude", "aria-label": "Conversation and notes" }, talkHead, talkRest);
   const mine = shownPage = {};
   const open = () => shownPage === mine && location.hash === `#/requests/${id}`;
 
@@ -202,10 +203,10 @@ async function request(main, { case_id: id }, ctx) {
     try {
       const fresh = await api("GET", `/requests/${encodeURIComponent(id)}`);
       if (!open() || JSON.stringify(fresh) === JSON.stringify(data)) return;
-      const moved = fresh.request.status !== data.request.status;
+      const over = fresh.can.hand_over !== data.can.hand_over || fresh.handed_over !== data.handed_over;
       data = fresh;
       draw();
-      if (moved && mode === "tenant") newDock(true);   // the choices start from where it is now
+      if (over && mode === "talk") newDock(true);
       cache = null;
       if (pane) await list();
     } catch (e) {
@@ -230,14 +231,24 @@ async function request(main, { case_id: id }, ctx) {
     const last = data.timeline.filter((e) => !["note", "correct", "trying", "said"].includes(e.kind)).at(-1);
     const row = (name, words, next) => words && h("div", { class: next ? "nx" : null }, h("dt", {}, name), h("dd", {}, words));
     return h("section", { class: "brief" }, h("h2", {}, "Summary"), h("p", { class: "lead" }, (r.details || "").trim() || r.summary),
-      h("dl", {}, row("What happened last", last && `${last.text}, ${clock(last.at)}`),
+      h("dl", {}, row("Previously", last && `${last.text}, ${clock(last.at)}`),
         data.next_steps.length > 0 ? row("Apollo's next step", [...data.next_steps.map((line) => h("p", {}, line)),
           h("p", { class: "fine" }, "A suggestion, not checked. What happens is your call.")], true)
-          : isNew(r) && data.can.status && row("Next", `Choose a status, and ${tenant} gets a text about it.`, true)));
+          : isNew(r) && landlord && !data.handed_over && row("Next", "Text Apollo what you'd like to do.", true)),
+      landlord && data.photos.length > 0 && photoRow(r, data.photos, ctx));
   }
 
-  // What the tenant wrote when they reported it, then what happened with it, and the landlord's words for them.
+  // A landlord: what they and Apollo texted each other about it, or what's on record for one from before Apollo kept that.
+  // Apollo's team: what the tenant wrote when they reported it, then what happened with it.
   function talk() {
+    if (data.with_apollo?.length) {
+      return h("div", { class: "talk" }, data.with_apollo.map((m) => h("div", { class: `msg${m.ours ? "" : " ours"}` },
+        h("p", { class: "bubble" }, m.words), h("span", { class: "by" }, `${m.ours ? "Apollo" : "You"}, ${clock(m.at)}`))));
+    }
+    if (landlord) {
+      return h("div", { class: "talk" }, data.timeline.filter((e) => ["sent", "failed", "seen", "status", "said", "operator"].includes(e.kind))
+        .map((e) => h("p", { class: "event" }, `${e.text}${e.words ? `: “${e.words}”` : ""}, ${clock(e.at)}`)));
+    }
     const r = data.request, said = (r.details || "").trim();
     const pics = data.photos.length > 0 && photoRow(r, data.photos, ctx);
     const after = data.timeline.filter((e) => ["status", "said", "operator"].includes(e.kind));
@@ -263,9 +274,9 @@ async function request(main, { case_id: id }, ctx) {
         r.location && fact("Where", cap(r.location))),
       h("div", { class: "meta-foot" }, h("a", { class: "link small", href: `#/knowledge/${r.property.id}` }, `${r.property.name} property page`),
         data.can.correct && h("button", { type: "button", class: "link small", onclick: () => correctSheet(r, ctx, reload) }, "Fix what or where")));
-    const wide = full && !two && mode === "tenant";
+    const wide = full && !two && mode === "talk";
     page.classList.toggle("full", wide);
-    const tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Who" }, [["tenant", "Tenant"], ["notes", "Notes"]].map(([key, label]) => h("button", {
+    const tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Who" }, [["talk", landlord ? "Apollo" : "Tenant"], ["notes", "Notes"]].map(([key, label]) => h("button", {
       type: "button", role: "tab", "aria-selected": String(mode === key), onclick: () => {
         if (mode === key) return;
         mode = key;
@@ -274,7 +285,7 @@ async function request(main, { case_id: id }, ctx) {
         newDock();
         (two ? beside : page).querySelector("[role=tab][aria-selected=true]").focus();   // drawn again: the keyboard stays where it was
       } }, label, key === "notes" && data.notes.length > 0 && [" ", h("span", { class: "n" }, data.notes.length)])));
-    const grower = !two && mode === "tenant" && h("button", { type: "button", class: "link small grow", "aria-expanded": String(wide), onclick: () => {
+    const grower = !two && mode === "talk" && h("button", { type: "button", class: "link small grow", "aria-expanded": String(wide), onclick: () => {
       full = !full;
       draw();
       content.querySelector(".grow").focus();
@@ -289,11 +300,11 @@ async function request(main, { case_id: id }, ctx) {
     }
   }
 
-  // ---- the box at the bottom: a status change with words for the tenant, or a note
+  // ---- the box at the bottom: a note, or handing the request over
 
   function newDock(quiet = false) {
     const old = dock;
-    dock = mode === "notes" ? noteDock() : data.can.status ? statusDock() : h("div", { class: "desk-dock" }, notice, h("p", { class: "note-text" }, data.status_note));
+    dock = mode === "notes" ? noteDock() : handDock();
     old?.remove();
     (ctx.wide && BESIDE.matches ? talkRest : rest).append(dock);
     keyboard(dock);
@@ -321,59 +332,35 @@ async function request(main, { case_id: id }, ctx) {
     return h("div", { class: "desk-dock" }, notice, h("div", { class: "composer" }, h("label", { class: "vh", for: "desk-text" }, "A note"), box, save));
   }
 
-  // What the tenant would read comes from the texting service itself (send: false), so it's exactly what's sent. Its `back` says
-  // whether saving takes the request back from an Apollo remote operator, and the Send says the same, so one handed over since is
-  // refused (409) and has to be previewed again.
-  function statusDock() {
-    const r = data.request;
-    let pick = data.statuses[Math.min(data.statuses.indexOf(r.status) + 1, data.statuses.length - 1)];
-    let shown = null, asked = 0;
-    const words = h("textarea", { id: "desk-text", rows: 1, maxlength: 600, placeholder: `Words for ${tenant}, optional` });
-    const go = h("button", { type: "button", class: "primary" }, "Preview");
-    const ahead = h("div", { class: "ahead" });
-    const choices = h("fieldset", { class: "choices chips" }, h("legend", { class: "vh" }, "New status"), data.statuses.map((s) => {
-      const radio = h("input", { type: "radio", name: "status", value: s, checked: s === pick });
-      radio.addEventListener("change", () => { pick = s; change(); });
-      return h("label", {}, radio, cap(s));
-    }));
-    function stage() {
-      go.disabled = false;
-      go.textContent = shown ? `Send to ${tenant}` : "Preview";
-      ahead.replaceChildren(...(shown ? [h("div", { class: "draft" }, h("span", { class: "label" }, `${tenant} will read`), h("p", { class: "text" }, shown.tenant)),
-        shown.back && h("p", { class: "why" }, shown.back_text),
-        h("button", { type: "button", class: "link small quiet", onclick: () => { change(); words.focus(); } }, "Change it")].filter(Boolean) : []));
-    }
-    function change() {
-      asked += 1;
-      shown = null;
+  // Handing it over texts people, so it takes two presses. What the landlord reads after it is the texting service's own answer.
+  function handDock() {
+    const box = h("div", { class: "desk-dock hand" });
+    const button = (words, kind, onclick) => h("button", { type: "button", class: kind, onclick }, words);
+    const start = () => {
+      box.replaceChildren(...[notice, data.handed_over && landlord ? h("p", { class: "note-text" }, "With Apollo Operations")
+        : data.can.hand_over && button("Hand over to Apollo Operations", "secondary", ask)].filter(Boolean));
+    };
+    function ask() {
       say("");
-      stage();
-    }
-    const post = (body) => api("POST", `/requests/${encodeURIComponent(id)}/status`, { status: pick, said: words.value, ...body });
-    go.addEventListener("click", async () => {
-      const now = ++asked, sending = shown;
-      go.disabled = true;
-      say("");
-      try {
-        const out = await post(sending ? { send: true, back: sending.back === true } : { send: false });
-        if (sending) {
-          if (dock?.contains(go)) say(out.done || "Sent.");
-          words.value = "";
-          grow(words);
-          shown = null;
+      const yes = button("Hand over", "primary", async () => {
+        yes.disabled = no.disabled = true;
+        try {
+          say((await api("POST", `/requests/${encodeURIComponent(id)}/hand-over`, {})).done);
+          data = { ...data, can: { ...data.can, hand_over: false }, handed_over: true };
           reload();
-        } else if (now === asked) shown = out;
-      } catch (e) {
-        if (e.message === "signed out") return;
-        if (!sending && now !== asked) return;   // changed since
-        if (e.status === 409) shown = null;
-        say(e.message, true);
-      }
-      stage();
-    });
-    words.addEventListener("input", () => { grow(words); change(); });
-    words.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !go.disabled) go.click(); });
-    return h("div", { class: "desk-dock" }, notice, ahead, choices, h("div", { class: "composer" }, h("label", { class: "vh", for: "desk-text" }, words.placeholder), words, go));
+        } catch (e) {
+          if (e.message === "signed out") return;
+          say(e.message, true);
+        }
+        start();
+      });
+      const no = button("Cancel", "secondary", () => { start(); box.querySelector("button").focus(); });
+      box.replaceChildren(notice, h("p", { class: "ask" }, `Hand this over to Apollo Operations? They'll take it up with you and ${tenant}.`),
+        h("div", { class: "buttons" }, yes, no));
+      yes.focus();
+    }
+    start();
+    return box;
   }
 
   const place = () => {   // the window got wider or narrower
