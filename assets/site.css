@@ -69,7 +69,7 @@ details[open] summary:after{content:"−";background:var(--btn)}details p{font-s
 .simple-section{margin-top:56px;padding-top:36px;border-top:1px solid var(--line);max-width:720px}.simple-section h2{font-size:34px;margin-bottom:18px}.simple-section p{margin-bottom:18px}
 /* legal */
 .legal-layout{display:grid;grid-template-columns:210px 1fr;gap:72px;padding-block:64px}
-.legal-nav{display:flex;flex-direction:column;align-items:flex-start;gap:14px;font-size:15px;position:sticky;top:24px;align-self:start}.legal-nav a{text-decoration:none}.legal-nav a:hover{color:var(--btn)}
+.legal-nav{display:flex;flex-direction:column;align-items:flex-start;gap:14px;font-size:15px;position:sticky;top:112px;align-self:start}.legal-nav a{text-decoration:none}.legal-nav a:hover{color:var(--btn)}
 .prose{max-width:720px;overflow-wrap:anywhere}.prose h1{font-size:54px;margin-bottom:26px}.prose h2{font-size:24px;letter-spacing:-.025em;margin:40px 0 14px}.prose h3{font-size:18px;margin:26px 0 12px}
 .prose p,.prose li{font-size:16px;margin-bottom:16px;color:var(--ink)}.prose ul{padding-left:22px;margin:0 0 16px}.prose li{margin-bottom:6px}.prose strong{color:var(--ink)}.prose a{color:var(--btn)}
 .prose hr{border:0;border-top:1px solid var(--line);margin-block:36px}.prose .date{color:var(--muted)}
