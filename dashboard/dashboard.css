@@ -574,4 +574,4 @@ textarea.input{resize:vertical;min-height:68px}
   .chat-scroll>.chat-body{min-height:100%}
   .chat-scroll .chat-start{margin-top:auto}
 }
-@container (max-width:400px){.chat-foot .of{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+@container (max-width:520px){.chat-foot .of{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
