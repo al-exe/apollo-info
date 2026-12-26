@@ -1,14 +1,16 @@
 // Properties: what Apollo knows about each home, which it tells tenants who ask. The design's "tell Apollo, it sorts the
-// details" (Alex, 2026-12-17), in the refresh's look (Alex, 2026-12-21): a box for the landlord to add, change or remove
-// details in their own words (at the bottom on a phone, at the top on a computer). Each heading is one block of text,
-// editable by hand, never deleted by hand (Alex, 2026-12-17), in a card of its own (two columns on a computer). Apollo adds to a section, or changes the words it quotes;
+// details" (Alex, 2026-12-17), in the Desk's look (Alex, 2026-12-25): a box for the landlord to add, change or remove
+// details in their own words, at the bottom. Each heading is one block of text,
+// editable by hand, never deleted by hand (Alex, 2026-12-17), in a box of its own (side by side on a computer). Apollo adds to a section, or changes the words it quotes;
 // what it would change or take out is shown first and waits for a yes. "Undo last edit" is always there while there's
 // one to undo, and again for the one before. On a computer the properties are listed on the left.
 //
 // The API half is bot/dashboard/modules/knowledge.py in the apollo repo: who may read and edit, the warnings (a code
 // in a section tenants are told), the model that sorts, and the kept versions behind Undo.
 
-const PROPERTY = "apollo.dashboard.knowledge.property";
+import { fit, grow, keyboard, minimize } from "../parts.js?v=1";
+
+const PROPERTY = "apollo.dashboard.knowledge.property", LIST = "apollo.dashboard.knowledge.list";
 
 async function list(main, params, { api }) {
   const { properties } = await api("GET", "/knowledge");
@@ -160,10 +162,9 @@ async function doc(main, { pid }, ctx) {
   }
 
   // Tell Apollo: the landlord's words, sorted into the right section by Apollo.
-  const say = h("textarea", { id: "tell", rows: 1, maxlength: 800, placeholder: "Tell Apollo what to add, change or remove" });
+  const say = h("textarea", { id: "tell", rows: 1, maxlength: 800, placeholder: ctx.wide ? "Tell Apollo what to add, change or remove" : "Tell Apollo what to change" });
   const send = h("button", { type: "submit", class: "primary" }, "Send");
-  const grow = () => { say.style.height = "auto"; say.style.height = `${Math.min(say.scrollHeight + 2, 120)}px`; };
-  say.addEventListener("input", grow);
+  say.addEventListener("input", () => grow(say));
   say.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); composer.requestSubmit(); }
   });
@@ -183,33 +184,38 @@ async function doc(main, { pid }, ctx) {
     say.disabled = false;
     if (ok) {
       say.value = "";
-      grow();
+      grow(say);
     }
     say.focus();
   }
-  const composer = d.can_edit && d.exists && h("form", { class: "tell", onsubmit: (e) => {
+  const composer = d.can_edit && d.exists && h("form", { class: "composer", onsubmit: (e) => {
     e.preventDefault();
     const text = say.value.trim();
     if (text && !busy) tell(text);
   } }, h("label", { class: "vh", for: "tell" }, "Tell Apollo about this home"), say, send);
 
   draw();
-  // What was saved (with Undo) stays beside the Tell box: above it at the bottom of a phone, below it on a computer.
-  const dock = h("div", { class: "dock" }, notice, composer || null);
-  const lead = h("p", { class: "lead" }, "Everything Apollo knows about this home. Tenants are told all of it, except Staff only.");
-  const page = h("div", { class: `props${ctx.wide ? "" : " page"}` }, h("div", { class: "props-head" }, h("h1", {}, d.name), lead),
-    filters, dock, body);
-  if (!ctx.wide) new ResizeObserver(() => { page.style.paddingBottom = `${dock.offsetHeight + 32}px`; }).observe(dock);
+  // What was saved (with Undo) stays beside the box: above it, at the bottom, as on the Desk.
+  const dock = h("div", { class: "desk-dock" }, notice, composer || null);
+  const head = h("header", { class: "desk-head" }, h("h1", {}, d.name), d.address && h("p", { class: "muted" }, d.address));
+  const page = h("article", { class: "desk-page props" }, head, h("div", { class: "desk-rest" }, h("div", { class: "case desk" }, filters,
+    h("p", { class: "muted" }, "Everything Apollo knows about this home. Tenants are told all of it, except Staff only."), body), dock));
+  keyboard(dock);
+  fit(page, dock);
   if (ctx.wide) {
     const counts = new Map((open?.properties || []).map((p) => [p.id, p.open]));
-    const opens = (id) => (!counts.has(id) ? "" : counts.get(id) ? `${counts.get(id)} open ${counts.get(id) === 1 ? "case" : "cases"}`
-      : "No open cases");
-    main.className = "split";
-    main.replaceChildren(h("nav", { class: "pane-list", "aria-label": "Properties" }, h("div", { class: "page" },
-      h("h1", {}, "Properties"),
-      h("div", { class: "rows prop-list" }, properties.map((p) => h("a", { class: "row", href: `#/knowledge/${encodeURIComponent(p.id)}`,
-        "aria-current": p.id === pid ? "true" : null }, h("strong", {}, p.name), opens(p.id) && h("span", { class: "sub" }, opens(p.id))))))),
-    h("div", { class: "pane-content" }, page));
+    const opens = (id) => (!counts.has(id) ? "" : counts.get(id) ? `${counts.get(id)} open ${counts.get(id) === 1 ? "request" : "requests"}`
+      : "No open requests");
+    const at = (p) => ({ href: `#/knowledge/${encodeURIComponent(p.id)}`, "aria-current": p.id === pid ? "true" : null });
+    const was = main.querySelector(".pane-list .page")?.scrollTop || 0;
+    const pane = h("nav", { class: "pane-list", "aria-label": "Properties" }, h("div", { class: "page" }, h("h1", {}, "Properties"),
+      h("div", { class: "rows" }, properties.map((p) => h("a", { class: "row", ...at(p) }, h("strong", {}, p.name),
+        h("span", { class: "sub" }, h("span", {}, opens(p.id) || p.address)))))),
+    h("div", { class: "strip" }, h("div", { class: "rows" }, properties.map((p) => h("a", { class: "tile", ...at(p) }, h("span", { class: "home" }, p.name))))));
+    minimize(pane, ctx, LIST, "properties");
+    main.className = "split desk-split";
+    main.replaceChildren(pane, h("div", { class: "pane-content" }, page));
+    pane.querySelector(".page").scrollTop = was;
   } else {
     main.className = "";
     main.replaceChildren(page);
