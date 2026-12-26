@@ -268,13 +268,15 @@ const isAdmin = () => real?.user?.role === "admin";
 const hasDemo = () => isAdmin() && real.modules.some((m) => m.id === demo.MODULE);
 const inDemo = () => hasDemo() && demo.isOn();
 
-// Who the page is drawn for, and their menu. In demo mode the menu is the made-up dashboard's own, for the role chosen, and the phones.
+// Who the page is drawn for, and their menu. In demo mode the menu is the made-up dashboard's own, for the role chosen.
+// Its Phones page is retired for now (Alex, 2026-12-25): add PHONES to the menu to bring it back. Its old address leads to the first page.
+const PHONES = null;   // { id: "phones", label: "Phones" }
 async function shown() {
   if (!inDemo()) return { ...real, modules: real.modules.filter((m) => m.id !== demo.MODULE) };
   const user = { ...real.user, role: demo.role() };
   try {
     const { modules } = await call("GET", demo.path("/me"));
-    return { user, modules: [...modules, { id: "phones", label: "Phones" }] };
+    return { user, modules: [...modules, PHONES].filter(Boolean) };
   } catch (e) {
     return { user, modules: [], trouble: e };
   }
@@ -327,7 +329,7 @@ function drawStrip() {
   document.querySelector(".demo-strip")?.remove();
   document.body.classList.toggle("demo", inDemo());
   if (!inDemo()) return;
-  const says = h("p", { role: "status" }, "Demo mode: Claude API in use");
+  const says = h("p", { role: "status" }, "Demo mode");
   const again = h("button", { type: "button", onclick: async () => {
     const mine = gen;
     again.disabled = true;
@@ -440,7 +442,7 @@ async function start(who) {
   for (const m of me.modules) {
     if (!/^[a-z_]+$/.test(m.id) || loaded.has(m.id)) continue;
     try {
-      loaded.set(m.id, (await import(`./modules/${m.id}.js?v=28`)).default);
+      loaded.set(m.id, (await import(`./modules/${m.id}.js?v=29`)).default);
     } catch (e) {
       // A module the server lists that this page can't load (the server is newer than the page) is left out, not the whole menu.
       console.error(`The ${m.id} module didn't load, so it's left out of the menu.`, e);
