@@ -14,7 +14,7 @@
 // the page's own, so the same key never sends twice: a new key for each new message and after the route says no, the same key to
 // try again when the answer was lost. What's typed, and a Send whose answer was lost, are kept in this browser until it's settled.
 
-import { deskChat } from "../desk-chat.js?v=3";
+import { deskChat } from "../desk-chat.js?v=4";
 import { clock, details, fit, grow, keyboard, minimize } from "../parts.js?v=1";
 
 const DRAFTS = "apollo.dashboard.desk.draft";   // + .<request>.<tenant|landlord|notes|claude>: {text, key, unsure}
