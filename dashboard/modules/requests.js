@@ -15,6 +15,13 @@ import { clock, details, fit, grow, keyboard, minimize } from "../parts.js?v=1";
 const DETAILS = "apollo.dashboard.request.details", LIST = "apollo.dashboard.request.list";   // as each was left on this device
 const TABS = "apollo.dashboard.request.tab";   // + .<request>
 const DRAFT = "apollo.dashboard.request.draft";   // + .<request>: what was typed to Apollo AI
+// Apollo's A, from the logo at the top.
+function mark() {
+  const svg = document.querySelector(".bar .logo svg").cloneNode(true);
+  svg.setAttribute("viewBox", "3 4 58 57");
+  while (svg.children.length > 1) svg.lastElementChild.remove();
+  return svg;
+}
 const BESIDE = window.matchMedia("(min-width: 1200px)");   // room for Apollo AI, or the conversation, beside the request
 let refresh = null;     // the timer that looks for news on the open request
 let shownPage = null;   // the one that's drawn: an older one stops
@@ -395,7 +402,7 @@ async function request(main, { case_id: id }, ctx) {
         talkHead.classList.remove("talk-head");
         beside.setAttribute("aria-label", LANDLORD.name);
         talkScroll.setAttribute("aria-label", `You and ${LANDLORD.name}`);
-        talkHead.replaceChildren(h("h2", {}, LANDLORD.name), ai.foot);
+        talkHead.replaceChildren(h("h2", { class: "with-mark" }, mark(), LANDLORD.name), ai.foot);
         talkScroll.replaceChildren(ai.body);
         talkRest.replaceChildren(talkScroll, h("div", { class: "desk-dock" }, chatNotice, ai.input));
       }
