@@ -57,6 +57,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
   const start = h("div", { class: "chat-start" });
   const status = h("p", { class: "chat-status", role: "status" });
   const fresh = h("button", { type: "button", class: "link small", onclick: () => act({ do: "new" }) }, "New chat");
+  const cost = h("span", { class: "chat-cost" });   // nothing while the Max plan answers
   const past = h("div", { class: "chat-past" });   // History: the chats about this request, or an old one to read
   const history = h("button", { type: "button", class: "link small", onclick: () => (looking ? back() : earlier()) }, "History");
   const acts = h("span", { class: "chat-acts" }, fresh, history);
@@ -138,8 +139,10 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
       : state.working ? [h("span", { class: "working" }, "Claude is working")]
       : state.failed ? [h("button", { type: "button", class: "link small", onclick: () => act({ do: "again" }) }, "Try again")] : []));
     fresh.hidden = !nodes.size || looking > 0;
+    cost.hidden = looking > 0;
     history.hidden = state.past === undefined;   // a server from before has none
     acts.hidden = fresh.hidden && history.hidden;
+    cost.replaceChildren(...(state.cost >= 0.005 ? [`About $${state.cost.toFixed(2)}`, h("span", { class: "of" }, " of API credit")] : []));
     start.hidden = nodes.size > 0 || Boolean(state.off) || looking > 0;
     pick();
   }
@@ -249,7 +252,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
   }
 
   const input = h("div", { class: "composer" }, h("label", { class: "vh", for: "claude-text" }, "Ask Claude about this request"), box, go);
-  const foot = h("div", { class: "chat-foot" }, models, acts);
+  const foot = h("div", { class: "chat-foot" }, models, cost, acts);
   past.hidden = true;
   bar();
   start.hidden = fresh.hidden = acts.hidden = true;   // until the first answer says what there is
