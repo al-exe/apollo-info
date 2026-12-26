@@ -28,8 +28,8 @@ h1,h2,h3,p,dl,dd,ul,ol{margin:0}
 .skip:focus{left:8px}
 
 /* type: Title 24, Heading 15, Body 15, Small 13 */
-h1{font-size:24px;font-weight:650;letter-spacing:-.04em;line-height:1}
-h2{font-size:15px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
+h1{font-size:24px;font-weight:650;letter-spacing:-.01em;line-height:1}
+h2{font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
 .n{color:var(--muted);font-weight:400;letter-spacing:-.015em}
 .muted{color:var(--muted)}
 .loading,.note{color:var(--muted);padding:20px}
@@ -128,7 +128,7 @@ body.demo{--top:calc(var(--bar) + 40px)}
   background:var(--page);text-decoration:none;color:var(--ink)}
 .row:hover{border-color:var(--line2)}
 .row .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.row strong{font-size:15px;font-weight:600;letter-spacing:-.02em;line-height:1.3;overflow-wrap:anywhere}
+.row strong{font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.3;overflow-wrap:anywhere}
 .row .sub{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:2px;font-size:13.5px;color:var(--muted);line-height:1.4}
 .row .sub>span>span+span{margin-left:14px}
 .row.alert{border:1.5px solid var(--alert);background:var(--alert-soft);padding:12.5px 14.5px}
@@ -145,7 +145,7 @@ body.demo{--top:calc(var(--bar) + 40px)}
 /* a new landlord's first visit: three numbered steps, then what Apollo does */
 .welcome{display:flex;flex-direction:column;gap:16px}
 .welcome-head{display:flex;flex-direction:column;gap:6px}
-.welcome h2{font-size:22px;font-weight:650;letter-spacing:-.035em;line-height:1.2}
+.welcome h2{font-size:22px;font-weight:650;letter-spacing:-.01em;line-height:1.2}
 .welcome .lead{font-size:15px;color:var(--muted);line-height:1.45}
 .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;
   background:var(--page)}
@@ -154,7 +154,7 @@ body.demo{--top:calc(var(--bar) + 40px)}
 .steps .num{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;
   background:var(--btn-soft);color:var(--btn);font-size:14px;font-weight:650}
 .step{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
-.step h3{font-size:16px;font-weight:600;letter-spacing:-.02em;line-height:1.3;padding-top:3px;overflow-wrap:anywhere}
+.step h3{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.3;padding-top:3px;overflow-wrap:anywhere}
 .step p{font-size:14.5px;line-height:1.5;color:var(--muted)}
 .step a.primary{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:4px;text-decoration:none;
   font-size:15px;font-weight:600}
@@ -162,13 +162,13 @@ body.demo{--top:calc(var(--bar) + 40px)}
   background:var(--btn);color:var(--bg);font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
 .explains{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .explain{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--page)}
-.explain h3{font-size:15px;font-weight:600;letter-spacing:-.02em}
+.explain h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 .explain p{font-size:14px;line-height:1.5;color:var(--muted)}
 
 /* one case: the title and its number, the facts, the tenant's words, Apollo's next step in a blue box */
 .case{display:flex;flex-direction:column;gap:18px;padding:4px 16px 24px}
 .back{align-self:flex-start;font-size:14px;margin-bottom:-12px}
-.case h1{font-size:22px;letter-spacing:-.035em;line-height:1.2;overflow-wrap:anywhere}
+.case h1{font-size:22px;letter-spacing:-.01em;line-height:1.2;overflow-wrap:anywhere}
 .pill.id{margin-top:2px}
 .note-text{font-size:13.5px;color:var(--muted);line-height:1.45}
 .case section{display:flex;flex-direction:column;gap:8px}
@@ -201,25 +201,16 @@ textarea.input{resize:vertical;min-height:68px}
 .form .note-text{font-size:14px;line-height:1.4}
 
 /* change status: a list of statuses, one picked */
-.choices{display:flex;flex-direction:column;border-top:1px solid var(--line);margin:0;padding:0;border-left:0;border-right:0;
   border-bottom:0;min-width:0}
-.choices label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0;
   border-bottom:1px solid var(--line);font-size:15px;color:var(--ink);cursor:pointer}
-.choices input{position:absolute;opacity:0;width:1px;height:1px}
-.choices .sel{color:var(--btn);font-size:13px;font-weight:600}
-.choices label:has(input:checked){font-weight:600}
-.choices label:has(input:focus-visible){outline:2px solid var(--btn);outline-offset:2px}
 
 /* sheets: from the bottom on a phone, in the middle on a computer */
 .scrim{position:fixed;inset:0;z-index:40;background:var(--scrim);display:flex;flex-direction:column;justify-content:flex-end}
 .sheet{background:var(--page);border-radius:16px 16px 0 0;padding:16px 16px 24px;display:flex;flex-direction:column;gap:12px;
   max-height:92vh;overflow-y:auto}
 .sheet-head{display:flex;justify-content:space-between;align-items:center}
-.sheet-head h2{font-size:17px;font-weight:650;letter-spacing:-.03em}
+.sheet-head h2{font-size:17px;font-weight:650;letter-spacing:-.01em}
 .sheet-head button{min-height:44px;padding:0;border:0;background:none;color:var(--btn);font-size:15px;font-weight:600}
-.sheet .choices{border:1px solid var(--line);border-radius:8px;padding:0 14px}
-.sheet .choices label:last-child{border-bottom:0}
-.sheet .choices label:has(input:checked){color:var(--btn)}
 
 /* property info */
 .status-line{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:0;
@@ -321,10 +312,10 @@ textarea.input{resize:vertical;min-height:68px}
   #main:not(.split)>.page{width:100%;padding:32px 28px 48px}
   /* the request: one card; the tenant's words and notes on the left, the next step and Change status on the right */
   .case{margin:24px 28px 48px 12px;padding:26px 28px;gap:20px;background:var(--page);border:1px solid var(--line);border-radius:10px}
-  .case h1{font-size:24px;letter-spacing:-.035em;line-height:1.2}
+  .case h1{font-size:24px;letter-spacing:-.01em;line-height:1.2}
   .case .bubble{max-width:100%}
   .pane-content>.welcome{max-width:760px;margin:0 28px 48px 12px;padding-top:32px}
-  .welcome h2{font-size:28px;letter-spacing:-.04em}
+  .welcome h2{font-size:28px;letter-spacing:-.01em}
   .side>.link{align-self:flex-start;margin:-8px 0}
   .undo{min-height:36px}
   .phones{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -346,7 +337,7 @@ textarea.input{resize:vertical;min-height:68px}
 .desk-page{display:flex;flex-direction:column;min-width:0}
 .desk-head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 12px;padding:4px 20px 14px}
 .desk-head .back{flex-basis:100%;margin:0}
-.desk-head h1{flex:1;min-width:0;font-size:22px;letter-spacing:-.035em;line-height:1.2;overflow-wrap:anywhere}
+.desk-head h1{flex:1;min-width:0;font-size:22px;letter-spacing:-.01em;line-height:1.2;overflow-wrap:anywhere}
 .desk-head .pill.id{margin-top:1px}
 .case.desk{gap:20px;padding:0 20px 24px}
 
@@ -372,7 +363,7 @@ textarea.input{resize:vertical;min-height:68px}
 
 /* the summary: where it stands, what happened last, and in blue what's next */
 .case section.brief{gap:12px}
-.case .brief>h2{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;justify-content:space-between;font-size:16px;letter-spacing:-.02em;color:var(--ink)}
+.case .brief>h2{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;justify-content:space-between;font-size:16px;letter-spacing:-.01em;color:var(--ink)}
 .brief h2 span{font-size:13px;font-weight:400;letter-spacing:-.005em;color:var(--muted)}
 .brief .lead{font-size:17px;line-height:1.45;overflow-wrap:anywhere}
 .brief dl{display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.45}
@@ -408,11 +399,6 @@ textarea.input{resize:vertical;min-height:68px}
 .talk .event{align-self:center;font-size:13px;color:var(--muted);text-align:center}
 .brief .nx p+p{margin-top:4px}
 .brief .nx .fine{margin-top:8px;font-size:13px;font-weight:400;color:var(--muted)}
-.chips{display:flex;flex-direction:row;gap:6px;border:0;overflow-x:auto;scrollbar-width:none;flex-shrink:0;margin:0 -20px;padding:2px 20px}
-.chips::-webkit-scrollbar{display:none}
-.chips label{flex-shrink:0;justify-content:center;min-height:40px;padding:0 12px;border:1px solid var(--line2);border-radius:6px;font-size:14px;white-space:nowrap;position:relative}
-.chips label:hover{border-color:var(--muted)}
-.chips label:has(input:checked){border-color:var(--btn);box-shadow:inset 0 0 0 1px var(--btn);background:var(--btn-soft)}
 .talk-head .tabs{border:0}
 /* a home: each heading in a box, side by side where there's room */
 .props .desk-head{padding-top:18px}
@@ -420,7 +406,7 @@ textarea.input{resize:vertical;min-height:68px}
 .props .case.desk .filters{margin:-8px 0 -12px}
 .props .case.desk .sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px;align-items:start}
 .props .case.desk .sec{gap:6px}
-.props .case.desk .sec h2{font-size:15.5px;color:var(--ink);letter-spacing:-.02em}
+.props .case.desk .sec h2{font-size:15.5px;color:var(--ink);letter-spacing:-.01em}
 .props .notice .status-line{border:0;min-height:0;padding:0}
 .props .notice .status-line.warn{border:1px solid var(--btn);padding:14px 16px}
 .props .desk-dock:not(:has(.composer)):has(.notice:empty){display:none}
@@ -428,6 +414,9 @@ textarea.input{resize:vertical;min-height:68px}
 /* the box at the bottom, the same one for a text, a note and Claude: what's typed, and its button inside */
 .desk-dock{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--page);border-top:1px solid var(--line);
   padding:10px 20px 12px;display:flex;flex-direction:column;gap:10px;max-height:65vh;max-height:65dvh;overflow-y:auto}
+.desk-dock.hand:not(:has(button,.note-text,.ask)):has(.desk-notice:empty){display:none}
+.desk-dock.hand .buttons{display:flex;flex-wrap:wrap;gap:8px}
+.desk-dock .ask{font-size:15px;line-height:1.45}
 .desk-dock .ahead{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .desk-dock .ahead:empty{display:none}
 .desk-dock .ahead .link{margin:-8px 0}
@@ -554,11 +543,10 @@ textarea.input{resize:vertical;min-height:68px}
   .desk-page,.desk-claude{--side:max(24px,calc((100% - 680px) / 2));grid-row:1/-1;min-width:0;min-height:0;display:grid;grid-template-rows:subgrid;
     background:var(--page);border:1px solid var(--line);border-radius:10px;overflow:hidden}
   .desk-head{min-height:56px;padding:14px var(--side) 12px;border-bottom:1px solid var(--line)}
-  .desk-head h1{font-size:20px;letter-spacing:-.03em;line-height:1.3}
+  .desk-head h1{font-size:20px;letter-spacing:-.01em;line-height:1.3}
   .desk-rest{display:flex;flex-direction:column;min-height:0;min-width:0}
   .case.desk{flex:1;min-height:0;overflow-y:auto;margin:0;padding:20px var(--side) 24px;border:0;border-radius:0;background:none;container-type:inline-size}
   .tab-row{top:-20px;background:var(--page)}
-  .chips{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
   .chat-scroll>.case.desk{padding:0;overflow:visible}
   .props{--side:24px}
   .props .desk-head{align-items:baseline;padding-top:14px}
@@ -576,7 +564,7 @@ textarea.input{resize:vertical;min-height:68px}
 @media (min-width:1200px){
   .desk-split>.pane-content.with-claude{grid-template-columns:repeat(2,minmax(0,1fr))}
   .desk-claude .desk-head{flex-wrap:nowrap;align-items:center;gap:14px;padding-block:5px;container-type:inline-size}
-  .desk-claude .desk-head h2{font-size:16px;letter-spacing:-.02em}
+  .desk-claude .desk-head h2{font-size:16px;letter-spacing:-.01em}
   .desk-claude .talk-head{padding-block:0;align-items:stretch}
   .talk-head .tabs button{height:calc(100% + 1px)}
   .desk-claude .chat-foot{flex:1}
