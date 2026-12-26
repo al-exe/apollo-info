@@ -495,10 +495,10 @@ textarea.input{resize:vertical;min-height:68px}
 .chat-cost{white-space:nowrap}
 .chat-cost:empty{display:none}
 /* how much of the week a landlord used: a ring, and the words over it when it's pointed at, focused or tapped */
-.chat-usage{position:relative;display:inline-flex;flex-shrink:0;margin:-7px -8px}
+.chat-usage{position:relative;display:inline-flex;flex-shrink:0;margin:-7px -8px -7px -13px}
 .chat-usage button{width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:4px;background:none;color:var(--muted)}
 .chat-usage button:hover{color:var(--ink)}
-.chat-usage svg{width:18px;height:18px;transform:rotate(-90deg)}
+.chat-usage svg{display:block;width:18px;height:18px;transform:rotate(-90deg)}
 .chat-usage circle{fill:none;stroke-width:2.5;stroke:var(--line2)}
 .chat-usage .arc{stroke:currentColor}
 .chat-usage .tip{position:absolute;z-index:12;bottom:100%;left:0;display:none;flex-direction:column;gap:2px;padding:9px 12px;
@@ -554,7 +554,7 @@ textarea.input{resize:vertical;min-height:68px}
 
   /* the two cards: equal, their titles in one line and their boxes in one line */
   .desk-split>.pane-content{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0 16px;min-height:0}
-  .desk-page,.desk-chat{--side:max(24px,calc((100% - 680px) / 2));grid-row:1/-1;min-width:0;min-height:0;display:grid;grid-template-rows:subgrid;
+  .desk-page,.desk-chat{--side:max(24px,calc((100% - 1040px) / 2));grid-row:1/-1;min-width:0;min-height:0;display:grid;grid-template-rows:subgrid;
     background:var(--page);border:1px solid var(--line);border-radius:10px;overflow:hidden}
   .desk-head{min-height:56px;padding:14px var(--side) 12px;border-bottom:1px solid var(--line)}
   .desk-head h1{font-size:20px;letter-spacing:-.01em;line-height:1.3}
@@ -579,6 +579,9 @@ textarea.input{resize:vertical;min-height:68px}
   .desk-split>.pane-content.with-chat{grid-template-columns:repeat(2,minmax(0,1fr))}
   .desk-chat .desk-head{flex-wrap:nowrap;align-items:center;gap:14px;padding-block:5px;container-type:inline-size}
   .desk-chat .desk-head h2{font-size:16px;letter-spacing:-.01em}
+  .desk-chat h2.with-mark{display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .with-mark svg{height:17px;width:auto;flex-shrink:0}
+  .desk-chat .chat-usage{margin-left:-17px}
   .desk-chat .talk-head{padding-block:0;align-items:stretch}
   .talk-head .tabs button{height:calc(100% + 1px)}
   .desk-chat .chat-foot{flex:1}
