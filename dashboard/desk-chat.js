@@ -1,8 +1,8 @@
-// The operator and Claude on one request, for the Desk: what was said, what Claude did, and the texts it drafted, as it happens.
+// A person and the assistant on one request: what was said, what the assistant did, and the texts it drafted, as it happens.
 // The API half is bot/desk_chat.py in the apollo repo, for the practice homes only so far. The Desk shows this only when the server
-// says `chat: true`. Claude can't text anyone: a draft goes when the operator presses Send on it here, and the server sends exactly
+// says `chat: true`. It can't text anyone: a draft goes when the operator presses Send on it here, and the server sends exactly
 // what the card showed, once. A landlord has the same beside their own request on the Dashboard (bot/landlord_chat.py), without drafts and
-// with how much of the week's usage is left. Everything Claude writes is put on the page as text (words() below), never as HTML.
+// with how much of the week's usage is left. Everything it writes is put on the page as text (words() below), never as HTML.
 
 const LINK = /https:\/\/[^\s<>()[\]"'`]+[^\s<>()[\]"'`.,;:!?]/;
 const INLINE = new RegExp(`\\*\\*(.+?)\\*\\*|\`([^\`]+)\`|\\[([^\\]]+)\\]\\((${LINK.source})\\)|(${LINK.source})`, "g");
@@ -53,8 +53,6 @@ export function words(h, text) {
   return out;
 }
 
-const DESK = { name: "Claude", base: "/desk", asks: ["What's likely wrong?", "What should I ask the tenant next?", "Does someone have to come?"],
-  can: "Claude can open this request, look things up, keep notes and draft texts. Nothing is texted until you press Send on it." };
 export const LANDLORD = { name: "Apollo AI", base: "/requests", asks: ["What's likely wrong?", "What should I do next?", "Does someone have to come?"],
   can: "Apollo AI can open your requests, look things up and keep notes. It can't text anyone." };
 const TO = { tenant: "the tenant", landlord: "the landlord" };
@@ -89,8 +87,9 @@ function usage(h) {
 }
 
 // ctx: the module's. post(path, body): the Desk's, which says what went wrong. changed(): something on the request did. draft: what was
-// typed before, and keep(text) keeps it. open(): whether this page is still the one shown. who: DESK or LANDLORD.
-export function deskChat(ctx, { id, post, changed, draft, keep, open, grow, who = DESK }) {
+// typed before, and keep(text) keeps it. open(): whether this page is still the one shown. who: what it's called here, and
+// what it can do (LANDLORD, or the Desk's own).
+export function deskChat(ctx, { id, post, changed, draft, keep, open, grow, who }) {
   const { api, h, icon } = ctx;
   const at_ = `${who.base}/${encodeURIComponent(id)}`;
   const nodes = new Map(), last = new Map();   // event n -> its node, and the event as last heard
@@ -107,11 +106,11 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow, who 
   const acts = h("span", { class: "chat-acts" }, fresh, history);
   let looking = 0;   // over the chat: History is open. Counts up, so that an answer that comes late isn't shown
   const models = h("span", { class: "chat-models", role: "group", "aria-label": "Which model answers" });
-  const box = h("textarea", { id: "claude-text", rows: 1, maxlength: 6000, placeholder: `Ask ${who.name} about this request` });
+  const box = h("textarea", { id: "chat-text", rows: 1, maxlength: 6000, placeholder: `Ask ${who.name} about this request` });
   const go = h("button", { type: "button", class: "chat-go" });
   box.value = draft;
 
-  function scroller() {   // Claude's own card, the request's card when it's a tab in it, or the page on a phone
+  function scroller() {   // the chat's own card, the request's card when it's a tab in it, or the page on a phone
     for (let el = log.parentElement; el && el !== document.body; el = el.parentElement) if (getComputedStyle(el).overflowY === "auto") return el;
     return document.scrollingElement;
   }
@@ -154,9 +153,9 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow, who 
 
   function node(e, old) {
     if (e.kind === "you") return h("div", { class: "you" }, h("p", { class: "bubble" }, e.text));
-    if (e.kind === "claude") {
-      const sources = (e.sources || []).filter((s) => s.url.startsWith("https://") && !e.text.includes(s.url));   // the others are links in the text
-      return h("div", { class: "claude" }, words(h, e.text), sources.length > 0 && h("p", { class: "sources" }, "Sources: ",
+    if (e.sources) {   // an answer: the others have none
+      const sources = e.sources.filter((s) => s.url.startsWith("https://") && !e.text.includes(s.url));   // the others are links in the text
+      return h("div", { class: "answer" }, words(h, e.text), sources.length > 0 && h("p", { class: "sources" }, "Sources: ",
         sources.flatMap((s, i) => [i > 0 && ", ", link(h, s.url, s.title)])));
     }
     if (e.kind === "draft") return card(e, old);
@@ -194,7 +193,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow, who 
     pick();
   }
 
-  // On the Desk, Opus or Sonnet for the next message on. The server says which there are. A landlord has none to pick, and nothing shows
+  // Which model answers from the next message on. The server says which there are. A landlord has none to pick, and nothing shows
   function pick() {
     const all = Object.entries(state.off ? {} : state.models || {});
     if (models.childElementCount !== all.length) {
@@ -300,7 +299,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow, who 
     }
   }
 
-  const input = h("div", { class: "composer" }, h("label", { class: "vh", for: "claude-text" }, `Ask ${who.name} about this request`), box, go);
+  const input = h("div", { class: "composer" }, h("label", { class: "vh", for: "chat-text" }, `Ask ${who.name} about this request`), box, go);
   const foot = h("div", { class: "chat-foot" }, models, cost, meter.node, acts);
   past.hidden = true;
   bar();
