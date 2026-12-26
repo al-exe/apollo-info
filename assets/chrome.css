@@ -10,7 +10,12 @@
 .round:focus-visible{outline:2px solid var(--btn);outline-offset:2px}
 .round svg{width:18px;height:18px}[data-theme=dark] .round .moon,:root:not([data-theme=dark]) .round .sun{display:none}
 /* header */
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px 32px;padding-block:22px}
+/* It stays at the top while the page scrolls: full width, so the page doesn't show beside it, with a line under it once the page moves (always, in browsers that can't tell). scroll-padding keeps section links clear of it */
+html{scroll-padding-top:88px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px 32px;padding-block:22px;position:sticky;top:0;z-index:20;background:var(--bg);max-width:none;padding-inline:calc(max(0px,(100% - 1200px)/2) + var(--pad));box-shadow:0 1px 0 var(--line)}
+@supports(animation-timeline:scroll()){.top{animation:top-line linear both;animation-timeline:scroll();animation-range:0 24px}}
+@keyframes top-line{from{box-shadow:0 1px 0 transparent}}
+@media print{.top{position:static;box-shadow:none;animation:none}}
 .logo{display:inline-flex;color:var(--ink)}.logo svg{height:28px;width:auto}
 .nav{display:flex;align-items:center;gap:8px 26px;font-size:15px;font-weight:500}
 .nav a.link{color:var(--ink)}.nav a.link:hover,.nav a[aria-current]{color:var(--btn)}
@@ -19,7 +24,7 @@
 .menu summary::-webkit-details-marker{display:none}
 .menu ul{position:absolute;right:0;top:48px;z-index:10;background:var(--page);border:1px solid var(--line2);border-radius:8px;padding:8px 0;min-width:200px}
 .menu li a{display:block;padding:10px 18px;color:var(--ink)}.menu li a:hover{color:var(--btn)}
-@media(max-width:760px){.nav .link,.nav .btn2{display:none}.menu{display:block}.logo svg{height:24px}.nav{gap:8px 10px}.top{column-gap:12px}}
+@media(max-width:760px){.nav .link,.nav .btn2{display:none}.menu{display:block}.logo svg{height:24px}.nav{gap:8px 10px}.top{column-gap:12px;padding-block:12px}html{scroll-padding-top:68px}}
 
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:32px 56px;padding-block:48px 56px;font-size:15px}
 .foot .logo svg{height:22px}

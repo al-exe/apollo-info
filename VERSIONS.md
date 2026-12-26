@@ -4,6 +4,11 @@ Each version of the public site is named by its date (Pacific time), newest firs
 
 To publish a new version: set `VERSION` to today's date, run `python3 tools/build_pages.py`, add a section here, merge, then add the merge commit to its section.
 
+## 2026-12-25
+
+- The header stays at the top of every page as you scroll. On phones it's a little slimmer.
+- Home's closing banner no longer has a Get started button. The ones in the header, beside the headline and in the footer stay.
+
 ## 2026-12-24
 
 New texts beside the headline on Home (#46, `64cabd9`; Alex: "Publish it").

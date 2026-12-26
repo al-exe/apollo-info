@@ -171,7 +171,7 @@ def home():
 <div class="story-film"><video id="film" class="autoplay" muted loop playsinline controls preload="none" poster="assets/video/{f0}.jpg" aria-label="{e(a0)}"><source src="assets/video/{f0}.mp4" type="video/mp4"></video></div></div></div></section>
 <section class="rule"><div class="in yours"><h2 class="h2">The decisions stay yours.</h2><div class="points">{points}</div></div></section>
 <section class="rule"><div class="in plans"><div class="plans-head"><h2 class="h2">Pick how much to hand over.</h2><a href="plans">Compare plans and prices</a></div><div class="cards">{cards}</div></div></section>
-<section class="band"><div class="in"><h2><span>Next time something breaks,</span> <span>let Apollo handle it.</span></h2><a class="btn" href="join">Get started</a></div></section>
+<section class="band"><div class="in"><h2><span>Next time something breaks,</span> <span>let Apollo handle it.</span></h2></div></section>
 """
     return (head("Your properties, managed by AI | Apollo",
                  "Tenants text Apollo. You take it easy.", "home", shared="Your properties, managed by AI")
