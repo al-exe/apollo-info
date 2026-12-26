@@ -7,6 +7,7 @@ To publish a new version: set `VERSION` to today's date, run `python3 tools/buil
 ## 2026-12-25
 
 - The header stays at the top of every page as you scroll. On phones it's a little slimmer.
+- In the texts beside Home's headline, the tenant is now gray on the left and Apollo is blue on the right with its mark (Alex).
 - Home's closing banner no longer has a Get started button. The ones in the header, beside the headline and in the footer stay.
 
 ## 2026-12-24

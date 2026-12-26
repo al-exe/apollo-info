@@ -24,28 +24,29 @@ svg{display:block}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px}.actions a:not(.btn){font-weight:600}
 .hero-texts{flex:1 1 400px;max-width:560px;min-width:0}
 
-/* the texts beside the headline: the tenant's in blue on the right, Apollo's plain with its mark. Still until home.js plays them */
+/* the texts beside the headline: the tenant's in gray on the left, Apollo's in blue on the right with its mark (Alex, 2026-12-25). Still until home.js plays them */
 .texts{position:relative;padding-bottom:60px}
 /* beside each other: the hero fills the window and sits in its middle. The header is 88px, so the bottom has 88px more than the top; the dots and pause hang in it */
 @media(min-width:992px){.hero{min-height:calc(100svh - 88px);padding-block:16px 104px}.hero .texts{padding-bottom:0}.hero .texts-toggle{bottom:-60px}.hero .texts-dots{bottom:-42px}.hero .playing .texts-body{height:clamp(360px,100svh - 210px,500px)}}
 .texts-body{display:flex;flex-direction:column;gap:22px}
 .text{position:relative;width:fit-content;font-size:27px;line-height:1.28;letter-spacing:-.025em}
-.text.pat{align-self:flex-end;max-width:84%;background:var(--btn);color:var(--btn-ink);border-radius:26px 26px 7px 26px;padding:13px 21px 14px;transform-origin:100% 100%}
-.text.ap{min-height:36px;max-width:94%;padding-left:52px;transform-origin:0 100%}
-.text.ap::before{content:"";position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23fff' d='M25.5 8.5a7.5 7.5 0 0 1 13 0l22.3 41.2c2.7 5-.9 11-6.6 11H44.5a3 3 0 0 1-3-3V46.2a9.5 9.5 0 0 0-19 0V57.7a3 3 0 0 1-3 3H9.8c-5.7 0-9.3-6-6.6-11Z'/%3E%3C/svg%3E") center/20px no-repeat}
+.text.pat,.text.ap{border-radius:26px;padding:13px 21px 14px}
+.text.pat{max-width:84%;background:var(--bubble);color:var(--bubble-ink);border-bottom-left-radius:7px;transform-origin:0 100%}
+.text.ap{--mark:36px;align-self:flex-end;max-width:calc(94% - var(--mark) - 12px);margin-right:calc(var(--mark) + 12px);background:var(--btn);color:var(--btn-ink);border-bottom-right-radius:7px;transform-origin:calc(100% + var(--mark) + 12px) 100%}
+.text.ap::before{content:"";position:absolute;right:calc(-12px - var(--mark));bottom:0;width:var(--mark);height:var(--mark);border-radius:50%;background:var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23fff' d='M25.5 8.5a7.5 7.5 0 0 1 13 0l22.3 41.2c2.7 5-.9 11-6.6 11H44.5a3 3 0 0 1-3-3V46.2a9.5 9.5 0 0 0-19 0V57.7a3 3 0 0 1-3 3H9.8c-5.7 0-9.3-6-6.6-11Z'/%3E%3C/svg%3E") center/20px no-repeat}
 [data-theme=dark] .text.ap::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%230d1014' d='M25.5 8.5a7.5 7.5 0 0 1 13 0l22.3 41.2c2.7 5-.9 11-6.6 11H44.5a3 3 0 0 1-3-3V46.2a9.5 9.5 0 0 0-19 0V57.7a3 3 0 0 1-3 3H9.8c-5.7 0-9.3-6-6.6-11Z'/%3E%3C/svg%3E")}
 .text.end,.text.mid{font-size:18px;letter-spacing:-.015em;color:var(--muted)}
-.text.end{align-self:flex-end}.text.mid{align-self:center;text-align:center;text-wrap:balance;transform-origin:50% 100%}
+.text.mid{align-self:center;text-align:center;text-wrap:balance;transform-origin:50% 100%}
 .playing .texts-body{display:block;position:relative;height:500px;-webkit-mask:linear-gradient(transparent,#000 30%);mask:linear-gradient(transparent,#000 30%)}
 .playing .text{position:absolute;bottom:0;transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .9s;will-change:transform,opacity}
-.playing .pat,.playing .end{right:0}.playing .ap{left:0}.playing .mid{left:0;right:0;margin-inline:auto}
+.playing .pat,.playing .end{left:0}.playing .ap{right:0}.playing .mid{left:0;right:0;margin-inline:auto}
 .word{opacity:0;transition:opacity .4s}.word.on{opacity:1}
 .texts-toggle,.texts-dots{position:absolute;bottom:0}
 .texts-toggle{right:0;width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:var(--page);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .texts-toggle:hover{border-color:var(--ink)}.texts-toggle svg{width:14px;height:14px}.texts-toggle[hidden]{display:none}
 .texts-dots{left:0;bottom:18px;display:none;gap:8px}.playing .texts-dots{display:flex}
 .texts-dots i{width:7px;height:7px;border-radius:50%;background:var(--line2);transition:background .3s}.texts-dots i.on{background:var(--btn)}
-@media(max-width:940px){.hero-texts{max-width:none}.playing .texts-body{height:400px}.text{font-size:22px}.text.pat{max-width:100%}.text.ap{padding-left:46px}.text.ap::before{width:33px;height:33px;background-size:18px}.text.end,.text.mid{font-size:16px}}
+@media(max-width:940px){.hero-texts{max-width:none}.playing .texts-body{height:400px}.text{font-size:22px}.text.pat{max-width:92%}.text.ap{--mark:33px}.text.ap::before{background-size:18px}.text.end,.text.mid{font-size:16px}}
 
 /* stories: pick one, watch one */
 .how{padding-block:clamp(56px,8vw,104px);display:flex;flex-direction:column;gap:56px}
