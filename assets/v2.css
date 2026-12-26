@@ -48,7 +48,7 @@ svg{display:block}
 .texts-dots i{width:7px;height:7px;border-radius:50%;background:var(--line2);transition:background .3s}.texts-dots i.on{background:var(--btn)}
 @media(max-width:940px){.hero-texts{max-width:none}.playing .texts-body{height:400px}.text{font-size:22px}.text.pat{max-width:92%}.text.ap{--mark:33px}.text.ap::before{background-size:18px}.text.end,.text.mid{font-size:16px}}
 
-/* stories: pick one, watch one */
+/* three moments: pick one, and the dashboard shows it */
 .how{padding-block:clamp(56px,8vw,104px);display:flex;flex-direction:column;gap:56px}
 .how h2{max-width:760px}
 .stories{display:flex;flex-wrap:wrap;gap:32px 64px;align-items:flex-start}
@@ -59,8 +59,21 @@ svg{display:block}
 .story:hover strong{color:var(--ink)}
 .story[aria-pressed=true]{border-top:3px solid var(--btn);padding-top:20px;color:var(--ink)}
 .story[aria-pressed=true] span{display:block}
-.story-film{flex:1.6 1 480px;min-width:0;border-radius:var(--radius-card-wide);overflow:hidden;background:var(--soft)}
-.story-film video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--soft)}
+/* the landlord dashboard beside them, simplified and larger than the real one so it can be read here (Alex, 2026-12-26) */
+.dash{flex:1.6 1 520px;min-width:0;min-height:448px;display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:12px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sheet);line-height:1.4}
+.dash h3,.dash h4{margin:0}.dash-list{padding:10px 6px 0 8px}.dash-list h3{font-size:22px;font-weight:650;letter-spacing:-.01em;margin-bottom:16px}
+.dash-list h4{font-size:14px;font-weight:600;color:var(--muted);margin-bottom:8px}.dash-more h4{margin-top:20px}
+.dash-row{border:1px solid var(--line);background:var(--page);border-radius:var(--radius-card-wide);padding:11px 14px;margin-bottom:8px}.dash-row b{display:block;font-size:16px;font-weight:620;line-height:1.3}.dash-row small{display:block;font-size:14px;color:var(--muted);margin-top:3px}
+.dash-row.on{border-color:var(--btn);background:var(--btn-soft)}
+.dash-pane{min-width:0;display:flex;flex-direction:column;background:var(--page);border:1px solid var(--line);border-radius:var(--radius-card-wide);overflow:hidden}
+.dash-views{flex:1;display:grid}.dash-view{grid-area:1/1;min-width:0;visibility:hidden;opacity:0;transition:opacity .3s}.dash-view.on{visibility:visible;opacity:1}
+.dash-head{display:flex;align-items:center;gap:9px;padding:15px 20px;border-bottom:1px solid var(--line);font-size:18px;font-weight:650;letter-spacing:-.01em}
+.dash-facts{display:grid;gap:18px;padding:20px}.dash-facts b{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.dash-you{width:fit-content;margin:20px 20px 0 auto;padding:9px 15px;border-radius:var(--radius-bubble);border-bottom-right-radius:4px;background:var(--accent-soft);font-size:16px}
+.dash-says{display:grid;gap:12px;padding:18px 20px 20px;line-height:1.5}.dash-says strong{font-weight:650}.dash-says ol{display:grid;gap:10px;margin:0;padding-left:22px}.dash-says li::marker{color:var(--muted)}
+.dash-ask{display:flex;justify-content:space-between;align-items:center;margin:0 16px 16px;padding:11px 14px;border:1px solid var(--line);border-radius:var(--radius-card-wide);color:var(--muted);font-size:15px}
+@media(max-width:620px){.dash{grid-template-columns:minmax(0,1fr);padding:10px;min-height:0;flex-basis:100%}.dash-list{padding:8px 4px 0}.dash-more,.dash:not([data-at="0"]) .dash-list,.dash[data-at="0"] .dash-ask{display:none}}
+@media(prefers-reduced-motion:reduce){.dash-view{transition:none}}
 
 /* what stays with the landlord: three plain columns */
 .yours{padding-block:clamp(56px,8vw,104px);display:flex;flex-direction:column;gap:44px}

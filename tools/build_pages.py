@@ -18,6 +18,7 @@ THEME = ('<button class="round" id="theme" type="button" hidden>' + ICON.format(
          + ICON.format("sun", '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>') + "</button>")
 MARK = '<svg viewBox="0 0 64 64" width="20" height="20" aria-hidden="true"><path fill="var(--btn)" d="M25.5 8.5a7.5 7.5 0 0 1 13 0l22.3 41.2c2.7 5-.9 11-6.6 11H44.5a3 3 0 0 1-3-3V46.2a9.5 9.5 0 0 0-19 0V57.7a3 3 0 0 1-3 3H9.8c-5.7 0-9.3-6-6.6-11Z"/></svg>'
 PERSON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4.2 4.3-6 8-6s6.8 1.8 8 6"/></svg>'
+UP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'
 MAIL = "mailto:apollo.lane.support@gmail.com"
 e = html.escape
 
@@ -116,14 +117,17 @@ PLANS = [
          status="Coming soon", does=["Sends someone to look when nobody can tell what’s wrong", "Takes photos and tells you what they show", "Has someone there to let the pro in", "Pays the pro for you"]),
 ]
 
+# The dashboard's three moments on Home. The repair and what Apollo AI says are written for this page, not its exact words
+# (Alex, 2026-12-26), and the dashboard is simplified, so both can be read at this size. Only show what it can do: it texts and books nobody.
 STORIES = [
-    ("When it’s a repair, you get the details.", "The kitchen sink won’t drain. Apollo asks the tenant about it, then sends you their answers and a suggested next step.",
-     "d1-blocked-kitchen-sink", "Demo: a tenant reports a blocked kitchen sink, and the landlord gets the request and next steps"),
-    ("When it’s a small fix, the tenant does it.", "The bathtub won’t drain. Apollo suggests lifting the stopper, and it works. You never have to step in.",
-     "lr02-bathtub-wont-drain", "Demo: Apollo suggests lifting the bathtub stopper, and the tenant fixes it"),
-    ("When it’s an emergency, you hear right away.", "The tenant smells gas. Apollo sends them safety steps and alerts you at once. Apollo is not an emergency service. In an emergency, call 911 first.",
-     "e1-gas-smell", "Demo: a tenant reports a gas smell, and the landlord is alerted at once"),
+    ("When something breaks, you see it all here.", "What’s wrong, what the tenant checked and when they’re home, for each of your properties."),
+    ("When you’re not sure, ask what’s wrong.", "Apollo AI goes through the tenant’s answers and tells you the likely cause."),
+    ("When you’re ready, ask what to do next.", "Who to call, what to tell them and when the tenant is home."),
 ]
+FACTS = [("What’s wrong", "The door only latches when Pat leans on it."), ("What Pat checked", "The latch hits a quarter inch above its hole. The deadbolt still locks."),
+         ("When Pat is home", "Friday, 8 to noon")]
+ASKED = [("What’s likely wrong?", "<p><strong>The door probably wasn’t set right.</strong></p><p>The latch hits too high, and the lock itself sounds fine. The installer should fix the door, not only the plate.</p>"), ("What should I do next?", "<ol><li><strong>Call the installer back.</strong> Ask if it’s under warranty.</li><li><strong>Tell them the latch hits a quarter inch too high.</strong></li><li><strong>Offer Friday morning.</strong> Pat is home.</li></ol>")]
+ROWS = [("Front door won’t latch", "Maple Court"), ("Kitchen power cuts out", "Elm Street"), ("Dishwasher won’t drain", "Plumber comes Monday")]
 
 # You stay in charge: what a buyer worries about first, and the answer (2026-12-22 copy).
 YOURS = [
@@ -151,9 +155,14 @@ def bar(n):
 def home():
     chat = "".join(f'<div class="text {c}">{e(t)}</div>' for c, t in CHAT)
     stories = "".join(
-        f'<button class="story" type="button" aria-pressed="{"true" if i == 0 else "false"}" data-film="{f}" data-alt="{e(a)}"><strong>{e(t)}</strong><span>{e(x)}</span></button>'
-        for i, (t, x, f, a) in enumerate(STORIES))
-    t0, x0, f0, a0 = STORIES[0]
+        f'<button class="story" type="button" aria-pressed="{"true" if i == 0 else "false"}" aria-controls="dash"><strong>{e(t)}</strong><span>{e(x)}</span></button>'
+        for i, (t, x) in enumerate(STORIES))
+    row = lambda i: f'<div class="dash-row{"" if i else " on"}"><b>{e(ROWS[i][0])}</b><small>{e(ROWS[i][1])}</small></div>'
+    views = ('<div class="dash-view on"><h3 class="dash-head">' + e(ROWS[0][0]) + '</h3><div class="dash-facts">'
+             + "".join(f"<p><b>{e(h)}</b>{e(x)}</p>" for h, x in FACTS) + "</div></div>"
+             + "".join(f'<div class="dash-view"><h3 class="dash-head">{MARK}Apollo AI</h3><p class="dash-you">{e(q)}</p><div class="dash-says">{a}</div></div>' for q, a in ASKED))
+    dash = (f'<div class="dash" id="dash" data-at="0"><div class="dash-list"><h3>Dashboard</h3><h4>Needs you</h4>{row(0)}{row(1)}<div class="dash-more"><h4>Moving</h4>{row(2)}</div></div>'
+            f'<div class="dash-pane"><div class="dash-views" aria-live="polite">{views}</div><p class="dash-ask" aria-hidden="true">Ask Apollo AI{UP}</p></div></div>')
     cards = "".join(
         f'<a class="card" href="plans"><strong>{p["name"]}</strong><span class="line">{e(p["line"])}</span>{bar(p["mine"])}'
         f'<span class="note">Apollo does {p["mine"]} of a repair’s 8 steps</span>'
@@ -162,13 +171,13 @@ def home():
     points = "".join(f"<div><h3>{e(h)}</h3><p>{e(x)}</p></div>" for h, x in YOURS)
     body = f"""<section class="in hero"><div class="hero-copy"><h1><span>Your properties,</span> <span>managed by AI.</span></h1>
 <p class="sub">Tenants text Apollo. You take it easy.</p>
-<div class="actions"><a class="btn" href="join">Get started</a><a href="#how">Watch an example</a></div></div>
+<div class="actions"><a class="btn" href="join">Get started</a><a href="#how">See how it works</a></div></div>
 <div class="hero-texts"><div class="texts" id="live-texts"><button class="texts-toggle" type="button" hidden aria-label="Pause the conversation"><svg viewBox="0 0 14 14" aria-hidden="true"><path class="i-pause" fill="currentColor" d="M3 2h3v10H3zM8 2h3v10H8z"/><path class="i-play" fill="currentColor" d="M3 1.5v11l9.5-5.5z" style="display:none"/></svg></button>
 <p class="sr-only">Three short examples. The heat won’t come on: Apollo has the tenant put new batteries in the thermostat, and it works. A pipe leaks under the sink: Apollo sends the landlord the details, the landlord picks a plumber, and Apollo checks the time with the tenant. A stove burner keeps dying: Apollo finds out it may be the socket, not the coil.</p>
 <div class="texts-body" aria-hidden="true">{chat}</div><div class="texts-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div></div></div></section>
 <section class="rule" id="how"><div class="in how"><h2 class="h2">See what happens when a tenant needs something.</h2>
 <div class="stories"><div class="story-list" role="group" aria-label="Examples">{stories}</div>
-<div class="story-film"><video id="film" class="autoplay" muted loop playsinline controls preload="none" poster="assets/video/{f0}.jpg" aria-label="{e(a0)}"><source src="assets/video/{f0}.mp4" type="video/mp4"></video></div></div></div></section>
+{dash}</div></div></section>
 <section class="rule"><div class="in yours"><h2 class="h2">The decisions stay yours.</h2><div class="points">{points}</div></div></section>
 <section class="rule"><div class="in plans"><div class="plans-head"><h2 class="h2">Pick how much to hand over.</h2><a href="plans">Compare plans and prices</a></div><div class="cards">{cards}</div></div></section>
 <section class="band"><div class="in"><h2><span>Next time something breaks,</span> <span>let Apollo handle it.</span></h2></div></section>

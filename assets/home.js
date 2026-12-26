@@ -1,5 +1,5 @@
-// Home page: the large texts beside the headline play three short repairs, the story list picks which demo video is on screen,
-// and the video plays while it's in view.
+// Home page: the large texts beside the headline play three short repairs, and the three moments pick what the
+// dashboard shows.
 // The texts are written for this page, short enough to read at a glance (Alex, 2026-12-24). They aren't Apollo's exact words:
 // the heat and the stove burner are shortened from two played chats of the new texting (apollo repo, branch singularity, tag mbs,
 // cases H3 and A18), the plumber is made up. Only show what Apollo can do: it passes on a visit, and never books one itself.
@@ -40,26 +40,18 @@
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (card && !reduce) playChat(card);
   setUpStories();
-  setUpVideos();
 
-  // One demo film at a time: picking a story shows its sentence and swaps the film.
+  // Picking a moment shows its sentence, and what the dashboard looks like then.
   function setUpStories() {
     const stories = [...document.querySelectorAll(".story")];
-    const film = document.getElementById("film");
-    if (!stories.length || !film) return;
-    for (const s of stories) {
-      s.addEventListener("click", () => {
-        if (s.getAttribute("aria-pressed") === "true") return;
-        for (const o of stories) o.setAttribute("aria-pressed", o === s ? "true" : "false");
-        const name = "assets/video/" + s.dataset.film;
-        film.poster = name + ".jpg";
-        film.setAttribute("aria-label", s.dataset.alt);
-        film.querySelector("source").src = name + ".mp4";
-        film.load();
-        delete film.dataset.stopped;
-        if (!reduce) film.play().catch(() => {});
-      });
-    }
+    const dash = document.getElementById("dash");
+    if (!stories.length || !dash) return;
+    const views = [...dash.querySelectorAll(".dash-view")];
+    stories.forEach((s, at) => s.addEventListener("click", () => {
+      stories.forEach((o, i) => o.setAttribute("aria-pressed", String(i === at)));
+      views.forEach((v, i) => v.classList.toggle("on", i === at));
+      dash.dataset.at = at;
+    }));
   }
 
   function playChat(card) {
@@ -155,25 +147,5 @@
         await wait(900);
       }
     })();
-  }
-
-  // The demo videos are silent: each plays muted while it's in view and pauses when it isn't.
-  // With reduced motion they wait for the play button.
-  function setUpVideos() {
-    const videos = [...document.querySelectorAll("video.autoplay")];
-    if (!videos.length || reduce || !("IntersectionObserver" in window)) return;
-    const seen = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        const v = e.target;
-        if (e.isIntersecting && !v.dataset.stopped) v.play().catch(() => {});
-        else if (!e.isIntersecting && !v.paused) { v.dataset.auto = "1"; v.pause(); }
-      }
-    }, { threshold: 0.6 });
-    for (const v of videos) {
-      // Someone who pauses a video themselves keeps it paused.
-      v.addEventListener("pause", () => { if (!v.dataset.auto && !document.hidden) v.dataset.stopped = "1"; delete v.dataset.auto; });
-      v.addEventListener("play", () => { delete v.dataset.stopped; });
-      seen.observe(v);
-    }
   }
 })();

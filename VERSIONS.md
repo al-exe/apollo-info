@@ -4,6 +4,12 @@ Each version of the public site is named by its date (Pacific time), newest firs
 
 To publish a new version: set `VERSION` to today's date, run `python3 tools/build_pages.py`, add a section here, merge, then add the merge commit to its section.
 
+## 2026-12-26
+
+- Home's "See what happens when a tenant needs something." now shows the landlord dashboard with Apollo AI in place of the three demo videos (Alex: "deploy when done"). Three moments: the request, what's likely wrong, and what to do next.
+- The dashboard there is simplified so it can be read at that size, and its words are written for the page.
+- The link beside the headline says "See how it works" instead of "Watch an example", since there's no video to watch.
+
 ## 2026-12-25
 
 - The header stays at the top of every page as you scroll. On phones it's a little slimmer.
