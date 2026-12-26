@@ -14,8 +14,11 @@
 // the page's own, so the same key never sends twice: a new key for each new message and after the route says no, the same key to
 // try again when the answer was lost. What's typed, and a Send whose answer was lost, are kept in this browser until it's settled.
 
-import { deskChat } from "../desk-chat.js?v=5";
+import { deskChat } from "../desk-chat.js?v=6";
 import { clock, details, fit, grow, keyboard, minimize } from "../parts.js?v=1";
+
+const CHAT = { name: "Claude", base: "/desk", asks: ["What's likely wrong?", "What should I ask the tenant next?", "Does someone have to come?"],
+  can: "Claude can open this request, look things up, keep notes and draft texts. Nothing is texted until you press Send on it." };
 
 const DRAFTS = "apollo.dashboard.desk.draft";   // + .<request>.<tenant|landlord|notes|claude>: {text, key, unsure}
 const TABS = "apollo.dashboard.desk.tab";        // + .<request>
@@ -425,9 +428,9 @@ async function one(main, { case_id }, ctx) {
   const page = h("div", { class: "desk-page" }, head, rest);
   const mine = shownPage = {};
   const open = () => shownPage === mine && location.hash === `#/desk/${id}`;
-  const beside = h("aside", { class: "desk-claude", "aria-label": "Claude" });
+  const beside = h("aside", { class: "desk-chat", "aria-label": "Claude" });
   const besideNotice = h("p", { class: "desk-notice bad", role: "alert" });
-  const claude = data.chat && deskChat(ctx, { id, open, grow, changed: reload, draft: load(id, "claude").text, keep: (text) => keep(id, "claude", { text }),
+  const claude = data.chat && deskChat(ctx, { id, open, grow, who: CHAT, changed: reload, draft: load(id, "claude").text, keep: (text) => keep(id, "claude", { text }),
     post: async (path, body) => {
       besideNotice.textContent = "";
       const out = await post(path, body);
@@ -456,7 +459,7 @@ async function one(main, { case_id }, ctx) {
     main.className = "split desk-split";
     const pane = h("nav", { class: "pane-list", "aria-label": "Desk" }, ...deskList(listData, ctx, id), deskStrip(listData, ctx, id));
     minimize(pane, ctx, LIST, "requests");
-    main.replaceChildren(pane, h("div", { class: `pane-content${claude ? " with-claude" : ""}` }, page));
+    main.replaceChildren(pane, h("div", { class: `pane-content${claude ? " with-chat" : ""}` }, page));
     pane.scrollTop = scroll;
     if (claude) main.classList.add("wider");
   } else {

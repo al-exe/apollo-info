@@ -1,7 +1,7 @@
 // The Dashboard: every request at the properties you may see, in one list (Needs you, Moving, Done), and one request. It's the Desk's
-// twin (Alex, 2026-12-25: "it's almost the same as desk, minus the claude chat. Please build it like a mirror"): the same list that
-// minimizes, the same card with Details, a summary and tabs, and the same box at the bottom, for notes. A landlord has Claude in the second
-// card, as the Desk has (Alex, 2026-12-26), or in a tab on a narrower window (`chat`, bot/landlord_chat.py). Without Claude, that card has
+// twin (Alex, 2026-12-25: "it's almost the same as desk [...] Please build it like a mirror"): the same list that
+// minimizes, the same card with Details, a summary and tabs, and the same box at the bottom, for notes. A landlord has Apollo AI in the second
+// card, as the Desk has (Alex, 2026-12-26), or in a tab on a narrower window (`chat`, bot/landlord_chat.py). Without it, that card has
 // the conversation.
 // The API half is bot/dashboard/modules/requests.py in the apollo repo, which decides who sees and changes what; nothing here
 // is a security check.
@@ -9,13 +9,13 @@
 // Nobody writes to a tenant from here (Alex, 2026-12-25). A landlord reads their own texts with Apollo about the request, answers
 // by texting Apollo, and can hand it over to Apollo Operations where the home has that. Apollo's team sees what the tenant reported.
 
-import { deskChat, LANDLORD } from "../desk-chat.js?v=5";
+import { deskChat, LANDLORD } from "../desk-chat.js?v=6";
 import { clock, details, fit, grow, keyboard, minimize } from "../parts.js?v=1";
 
 const DETAILS = "apollo.dashboard.request.details", LIST = "apollo.dashboard.request.list";   // as each was left on this device
 const TABS = "apollo.dashboard.request.tab";   // + .<request>
-const DRAFT = "apollo.dashboard.request.draft";   // + .<request>: what was typed to Claude
-const BESIDE = window.matchMedia("(min-width: 1200px)");   // room for Claude, or the conversation, beside the request
+const DRAFT = "apollo.dashboard.request.draft";   // + .<request>: what was typed to Apollo AI
+const BESIDE = window.matchMedia("(min-width: 1200px)");   // room for Apollo AI, or the conversation, beside the request
 let refresh = null;     // the timer that looks for news on the open request
 let shownPage = null;   // the one that's drawn: an older one stops
 const DAY = 86400;
@@ -197,22 +197,22 @@ async function request(main, { case_id: id }, ctx) {
   const page = h("article", { class: "desk-page" }, head, rest);
   const talkHead = h("header", { class: "desk-head talk-head" }), talkScroll = h("div", { class: "chat-scroll", tabindex: "0", role: "region", "aria-label": "Conversation" });
   const talkRest = h("div", { class: "desk-rest" }, talkScroll);
-  const beside = h("section", { class: "desk-claude", "aria-label": "Conversation and notes" }, talkHead, talkRest);
+  const beside = h("section", { class: "desk-chat", "aria-label": "Conversation and notes" }, talkHead, talkRest);
   const mine = shownPage = {};
   const open = () => shownPage === mine && location.hash === `#/requests/${id}`;
-  const claudeNotice = h("p", { class: "desk-notice bad", role: "alert" });
-  const claude = data.chat && deskChat(ctx, { id, open, grow, who: LANDLORD, changed: () => reload(), draft: stored(id), keep: (text) => store(id, text),
+  const chatNotice = h("p", { class: "desk-notice bad", role: "alert" });
+  const ai = data.chat && deskChat(ctx, { id, open, grow, who: LANDLORD, changed: () => reload(), draft: stored(id), keep: (text) => store(id, text),
     post: async (path, body) => {
-      claudeNotice.textContent = "";
+      chatNotice.textContent = "";
       try {
         return await api("POST", `/requests/${encodeURIComponent(id)}${path}`, body);
       } catch (e) {
-        if (e.message !== "signed out") claudeNotice.textContent = e.message;
+        if (e.message !== "signed out") chatNotice.textContent = e.message;
         return null;
       }
     } });
   const beside2 = () => ctx.wide && BESIDE.matches;
-  const sides = () => [["talk", landlord ? "Apollo" : "Tenant"], ...(claude && !beside2() ? [["claude", LANDLORD.name]] : []), ["notes", "Notes"]];
+  const sides = () => [["talk", landlord ? "Apollo" : "Tenant"], ...(ai && !beside2() ? [["ai", LANDLORD.name]] : []), ["notes", "Notes"]];
   const settle = () => { if (!sides().some(([key]) => key === mode)) mode = "talk"; };
 
   function say(text, bad = false) {
@@ -287,7 +287,7 @@ async function request(main, { case_id: id }, ctx) {
 
   function draw() {
     settle();
-    const r = data.request, two = beside2() && !claude, bad = emergency(r) && isNew(r);
+    const r = data.request, two = beside2() && !ai, bad = emergency(r) && isNew(r);
     const fact = (name, ...value) => h("div", {}, h("dt", {}, name), h("dd", {}, ...value));
     const landlords = (data.landlords || []).join(", ");
     const status = () => h("span", { class: `status${bad ? " alert" : ""}` }, emergency(r) ? `Emergency, ${r.status}` : cap(r.status));
@@ -314,7 +314,7 @@ async function request(main, { case_id: id }, ctx) {
       content.querySelector(".grow").focus();
       if (full) content.scrollTop = content.scrollHeight;
     } }, ctx.icon(wide ? "collapse" : "expand"), h("span", {}, wide ? "Collapse" : "Expand"));
-    const panel = h("div", { class: "tab-panel", role: "tabpanel" }, mode === "claude" ? claude.body : mode === "notes" ? notes() : talk());
+    const panel = h("div", { class: "tab-panel", role: "tabpanel" }, mode === "ai" ? ai.body : mode === "notes" ? notes() : talk());
     head.replaceChildren(...[h("a", { class: "link back phone-only", href: "#/cases" }, "All requests"), h("h1", {}, r.summary), h("span", { class: "pill id" }, `#${r.id}`)]);
     content.replaceChildren(...[meta, summary(), !two && h("section", { class: "desk-tabs" }, h("div", { class: "tab-row" }, tabs, grower), panel)].filter(Boolean));
     if (two) {
@@ -328,9 +328,9 @@ async function request(main, { case_id: id }, ctx) {
   function newDock(quiet = false) {
     const old = dock;
     settle();
-    dock = mode === "claude" ? h("div", { class: "desk-dock" }, claudeNotice, claude.input, claude.foot) : mode === "notes" ? noteDock() : handDock();
+    dock = mode === "ai" ? h("div", { class: "desk-dock" }, chatNotice, ai.input, ai.foot) : mode === "notes" ? noteDock() : handDock();
     old?.remove();
-    (beside2() && !claude ? talkRest : rest).append(dock);
+    (beside2() && !ai ? talkRest : rest).append(dock);
     keyboard(dock);
     fit(page, dock);
     if (!quiet) say("");
@@ -391,19 +391,19 @@ async function request(main, { case_id: id }, ctx) {
     if (!open()) return BESIDE.removeEventListener("change", place);
     const typed = dock?.querySelector("#desk-text")?.value;
     if (BESIDE.matches) {
-      if (claude) {
+      if (ai) {
         talkHead.classList.remove("talk-head");
         beside.setAttribute("aria-label", LANDLORD.name);
         talkScroll.setAttribute("aria-label", `You and ${LANDLORD.name}`);
-        talkHead.replaceChildren(h("h2", {}, LANDLORD.name), claude.foot);
-        talkScroll.replaceChildren(claude.body);
-        talkRest.replaceChildren(talkScroll, h("div", { class: "desk-dock" }, claudeNotice, claude.input));
+        talkHead.replaceChildren(h("h2", {}, LANDLORD.name), ai.foot);
+        talkScroll.replaceChildren(ai.body);
+        talkRest.replaceChildren(talkScroll, h("div", { class: "desk-dock" }, chatNotice, ai.input));
       }
       page.after(beside);
     } else beside.remove();
     draw();
     newDock();
-    claude?.toEnd();
+    ai?.toEnd();
     const box = dock.querySelector("#desk-text");
     if (box && typed) { box.value = typed; box.dispatchEvent(new Event("input")); }
   };
@@ -413,8 +413,8 @@ async function request(main, { case_id: id }, ctx) {
     await list();
     if (ctx.stale()) return;
     main.className = "split desk-split";
-    main.replaceChildren(pane, h("div", { class: "pane-content with-claude" }, page));
-    if (claude) main.classList.add("wider");
+    main.replaceChildren(pane, h("div", { class: "pane-content with-chat" }, page));
+    if (ai) main.classList.add("wider");
     pane.querySelector(".page").scrollTop = was;
     place();
     BESIDE.addEventListener("change", place);
@@ -425,7 +425,7 @@ async function request(main, { case_id: id }, ctx) {
     main.replaceChildren(page);
     window.scrollTo(0, 0);
   }
-  claude?.watch();
+  ai?.watch();
   // News shows up while it's open, as on the Desk: looked for every 20 seconds.
   refresh = setInterval(() => {
     if (!open()) return clearInterval(refresh);

@@ -330,8 +330,8 @@ textarea.input{resize:vertical;min-height:68px}
 /* a narrow computer window: one column, in reading order (fix, tenant, next step, notes, Change status) */
 @media (min-width:900px) and (max-width:1279px){}
 
-/* ---- the Desk (Apollo Gold): an operator's list, one request, and Claude on it.
-   A phone: one request down the page, the box at the bottom. A computer: the list on the grey, and the request and Claude as two
+/* ---- the Desk (Apollo Gold): an operator's list, one request, and the chat about it.
+   A phone: one request down the page, the box at the bottom. A computer: the list on the grey, and the request and the chat as two
    matching cards as tall as the window: a title that stays, its own scroll, and the same box at the bottom.
    The blue box is kept for words that wait for the operator's yes: a draft, a preview, Apollo's next steps. */
 .desk-page{display:flex;flex-direction:column;min-width:0}
@@ -411,7 +411,7 @@ textarea.input{resize:vertical;min-height:68px}
 .props .notice .status-line.warn{border:1px solid var(--btn);padding:14px 16px}
 .props .desk-dock:not(:has(.composer)):has(.notice:empty){display:none}
 
-/* the box at the bottom, the same one for a text, a note and Claude: what's typed, and its button inside */
+/* the box at the bottom, the same one for a text, a note and the chat: what's typed, and its button inside */
 .desk-dock{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--page);border-top:1px solid var(--line);
   padding:10px 20px 12px;display:flex;flex-direction:column;gap:10px;max-height:65vh;max-height:65dvh;overflow-y:auto}
 .desk-dock.hand:not(:has(button,.note-text,.ask)):has(.desk-notice:empty){display:none}
@@ -450,7 +450,7 @@ textarea.input{resize:vertical;min-height:68px}
 .draft.past summary:hover{color:var(--ink)}
 .draft.past .text{margin:8px 0 6px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font-size:14px}
 
-/* Claude: the operator's words in a bubble on the right, Claude's plain on the left. What it did on the way is small and grey, so the
+/* The chat: the person's words in a bubble on the right, the assistant's plain on the left. What it did on the way is small and grey, so the
    answer is what's read first */
 .chat-body{display:flex;flex-direction:column;gap:14px}
 .chat-log{display:flex;flex-direction:column}
@@ -460,17 +460,17 @@ textarea.input{resize:vertical;min-height:68px}
 .chat-log .you{display:flex;justify-content:flex-end}
 .chat-log>*+.you{margin-top:28px}
 .chat-log .you .bubble{background:var(--accent-soft);border-radius:14px 14px 4px 14px;max-width:min(460px,88%)}
-.chat-log .claude{display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
-.chat-log .claude :is(ul,ol){padding-left:20px;display:flex;flex-direction:column;gap:6px}
-.chat-log .claude ul{list-style:disc}
-.chat-log .claude ol{list-style:decimal}
+.chat-log .answer{display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+.chat-log .answer :is(ul,ol){padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.chat-log .answer ul{list-style:disc}
+.chat-log .answer ol{list-style:decimal}
 .chat-log blockquote{margin:0;padding:2px 0 2px 14px;border-left:2px solid var(--line2);display:flex;flex-direction:column;gap:8px}
-.chat-log .claude li::marker{color:var(--muted)}
-.chat-log .claude code{font-size:.93em;background:var(--soft);padding:1px 4px;border-radius:4px}
+.chat-log .answer li::marker{color:var(--muted)}
+.chat-log .answer code{font-size:.93em;background:var(--soft);padding:1px 4px;border-radius:4px}
 .chat-log a{color:var(--btn);text-underline-offset:2px}
 .chat-log :is(.sources,.update,.step),.chat-status{font-size:13px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
-.chat-log .claude:has(+.step){font-size:13px;line-height:1.5;color:var(--muted);gap:8px}
-.chat-log :is(.step,.claude:has(+.step))+:is(.step,.claude:has(+.step)){margin-top:4px}
+.chat-log .answer:has(+.step){font-size:13px;line-height:1.5;color:var(--muted);gap:8px}
+.chat-log :is(.step,.answer:has(+.step))+:is(.step,.answer:has(+.step)){margin-top:4px}
 .chat-log .step.now{color:var(--ink)}
 .chat-log .step+.draft.past{margin-top:0}
 .chat-log .draft.past+*{margin-top:4px}
@@ -483,7 +483,7 @@ textarea.input{resize:vertical;min-height:68px}
 .asks button{min-height:44px;padding:8px 14px;border:1px solid var(--line2);border-radius:6px;background:var(--page);font-size:14px;text-align:left}
 .asks button:hover{border-color:var(--muted)}
 
-/* which Claude, what this chat cost, and a new one: beside Claude's name, or under the box when Claude is a tab */
+/* which model, what this chat cost, and a new one: beside the chat's name, or under the box when the chat is a tab */
 .chat-foot{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--muted)}
 .chat-foot:not(:has(>:not([hidden]):not(:empty))){display:none}
 .chat-models{display:flex;flex-shrink:0;padding:2px;border:1px solid var(--line2);border-radius:6px}
@@ -509,7 +509,7 @@ textarea.input{resize:vertical;min-height:68px}
 .chat-acts{display:flex;gap:16px;margin-left:auto;white-space:nowrap}
 /* History: the chats there were, and one of them to read */
 .chat-past{display:flex;flex-direction:column;gap:8px;scroll-margin-top:calc(var(--top) + 60px)}
-.desk-claude .desk-dock:has(.composer[hidden]):has(.desk-notice:empty){display:none}
+.desk-chat .desk-dock:has(.composer[hidden]):has(.desk-notice:empty){display:none}
 .chat-past>p{font-size:13px;margin-bottom:4px}
 .chat-past .old{display:flex;flex-wrap:wrap;gap:2px 14px;padding:11px 14px;border:1px solid var(--line2);border-radius:8px;background:none;text-align:left;font-size:13px;color:var(--muted)}
 .chat-past .old strong{flex:1 0 100%;font-size:15px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
@@ -554,7 +554,7 @@ textarea.input{resize:vertical;min-height:68px}
 
   /* the two cards: equal, their titles in one line and their boxes in one line */
   .desk-split>.pane-content{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0 16px;min-height:0}
-  .desk-page,.desk-claude{--side:max(24px,calc((100% - 680px) / 2));grid-row:1/-1;min-width:0;min-height:0;display:grid;grid-template-rows:subgrid;
+  .desk-page,.desk-chat{--side:max(24px,calc((100% - 680px) / 2));grid-row:1/-1;min-width:0;min-height:0;display:grid;grid-template-rows:subgrid;
     background:var(--page);border:1px solid var(--line);border-radius:10px;overflow:hidden}
   .desk-head{min-height:56px;padding:14px var(--side) 12px;border-bottom:1px solid var(--line)}
   .desk-head h1{font-size:20px;letter-spacing:-.01em;line-height:1.3}
@@ -576,13 +576,13 @@ textarea.input{resize:vertical;min-height:68px}
 @container (min-width:440px){.desk-facts{grid-template-columns:repeat(3,auto);justify-content:space-between}}
 @container (min-width:500px){.brief dl div{grid-template-columns:132px minmax(0,1fr)}}
 @media (min-width:1200px){
-  .desk-split>.pane-content.with-claude{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .desk-claude .desk-head{flex-wrap:nowrap;align-items:center;gap:14px;padding-block:5px;container-type:inline-size}
-  .desk-claude .desk-head h2{font-size:16px;letter-spacing:-.01em}
-  .desk-claude .talk-head{padding-block:0;align-items:stretch}
+  .desk-split>.pane-content.with-chat{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .desk-chat .desk-head{flex-wrap:nowrap;align-items:center;gap:14px;padding-block:5px;container-type:inline-size}
+  .desk-chat .desk-head h2{font-size:16px;letter-spacing:-.01em}
+  .desk-chat .talk-head{padding-block:0;align-items:stretch}
   .talk-head .tabs button{height:calc(100% + 1px)}
-  .desk-claude .chat-foot{flex:1}
-  .desk-claude .chat-usage .tip{bottom:auto;top:100%}
+  .desk-chat .chat-foot{flex:1}
+  .desk-chat .chat-usage .tip{bottom:auto;top:100%}
   .chat-scroll{flex:1;min-height:0;overflow-y:auto;padding:20px var(--side) 24px}
   .chat-scroll:focus-visible{outline-offset:-3px}
   .chat-scroll>.chat-body{min-height:100%}
