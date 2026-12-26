@@ -53,10 +53,10 @@ export function words(h, text) {
   return out;
 }
 
-const DESK = { base: "/desk", asks: ["What's likely wrong?", "What should I ask the tenant next?", "Does someone have to come?"],
+const DESK = { name: "Claude", base: "/desk", asks: ["What's likely wrong?", "What should I ask the tenant next?", "Does someone have to come?"],
   can: "Claude can open this request, look things up, keep notes and draft texts. Nothing is texted until you press Send on it." };
-export const LANDLORD = { base: "/requests", asks: ["What's likely wrong?", "What should I do next?", "Does someone have to come?"],
-  can: "Claude can open your requests, look things up and keep notes. It can't text anyone." };
+export const LANDLORD = { name: "Apollo AI", base: "/requests", asks: ["What's likely wrong?", "What should I do next?", "Does someone have to come?"],
+  can: "Apollo AI can open your requests, look things up and keep notes. It can't text anyone." };
 const TO = { tenant: "the tenant", landlord: "the landlord" };
 
 // When a week's usage starts over, in the zone of whoever is looking.
@@ -96,7 +96,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow, who 
   const nodes = new Map(), last = new Map();   // event n -> its node, and the event as last heard
   let run = 0, rev = 0, caseRev = 0, state = {};
 
-  const log = h("div", { class: "chat-log", role: "log", "aria-label": "You and Claude" });
+  const log = h("div", { class: "chat-log", role: "log", "aria-label": `You and ${who.name}` });
   const start = h("div", { class: "chat-start" });
   const status = h("p", { class: "chat-status", role: "status" });
   const fresh = h("button", { type: "button", class: "link small", onclick: () => act({ do: "new" }) }, "New chat");
@@ -106,8 +106,8 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow, who 
   const history = h("button", { type: "button", class: "link small", onclick: () => (looking ? back() : earlier()) }, "History");
   const acts = h("span", { class: "chat-acts" }, fresh, history);
   let looking = 0;   // over the chat: History is open. Counts up, so that an answer that comes late isn't shown
-  const models = h("span", { class: "chat-models", role: "group", "aria-label": "Which Claude answers" });
-  const box = h("textarea", { id: "claude-text", rows: 1, maxlength: 6000, placeholder: "Ask Claude about this request" });
+  const models = h("span", { class: "chat-models", role: "group", "aria-label": "Which model answers" });
+  const box = h("textarea", { id: "claude-text", rows: 1, maxlength: 6000, placeholder: `Ask ${who.name} about this request` });
   const go = h("button", { type: "button", class: "chat-go" });
   box.value = draft;
 
@@ -176,14 +176,14 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow, who 
   function bar() {
     const stop = state.working && !box.value.trim();
     go.replaceChildren(icon(stop ? "stop" : "send"));
-    go.setAttribute("aria-label", stop ? "Stop" : "Send to Claude");
-    const spent = !state.off && state.usage?.used >= 100 && !state.working && `You've used all of this week's Claude. It resets ${resets(state.usage)}.`;
+    go.setAttribute("aria-label", stop ? "Stop" : `Send to ${who.name}`);
+    const spent = !state.off && state.usage?.used >= 100 && !state.working && `You've used all of ${who.name} for this week. It resets ${resets(state.usage)}.`;
     const off = state.off || spent;
     go.disabled = Boolean(off) || (!stop && !box.value.trim());
     log.setAttribute("aria-busy", String(Boolean(state.working)));
     meter.show(state.usage);
     status.replaceChildren(...(off ? [off]
-      : state.working ? [h("span", { class: "working" }, "Claude is working")]
+      : state.working ? [h("span", { class: "working" }, `${who.name} is working`)]
       : state.failed ? [h("button", { type: "button", class: "link small", onclick: () => act({ do: "again" }) }, "Try again")] : []));
     fresh.hidden = !nodes.size || looking > 0;
     cost.hidden = looking > 0;
@@ -194,11 +194,11 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow, who 
     pick();
   }
 
-  // Opus or Sonnet, for the next message on. The server says which there are: one from before this says none, and nothing shows
+  // On the Desk, Opus or Sonnet for the next message on. The server says which there are. A landlord has none to pick, and nothing shows
   function pick() {
     const all = Object.entries(state.off ? {} : state.models || {});
     if (models.childElementCount !== all.length) {
-      models.replaceChildren(...all.map(([id, name]) => h("button", { type: "button", "data-model": id, title: `Claude ${name}`,
+      models.replaceChildren(...all.map(([id, name]) => h("button", { type: "button", "data-model": id, title: name,
         onclick: () => state.model !== id && act({ do: "model", model: id }) }, name.split(" ")[0])));
     }
     models.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.model === state.model)));
@@ -300,7 +300,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow, who 
     }
   }
 
-  const input = h("div", { class: "composer" }, h("label", { class: "vh", for: "claude-text" }, "Ask Claude about this request"), box, go);
+  const input = h("div", { class: "composer" }, h("label", { class: "vh", for: "claude-text" }, `Ask ${who.name} about this request`), box, go);
   const foot = h("div", { class: "chat-foot" }, models, cost, meter.node, acts);
   past.hidden = true;
   bar();

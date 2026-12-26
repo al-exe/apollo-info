@@ -212,7 +212,7 @@ async function request(main, { case_id: id }, ctx) {
       }
     } });
   const beside2 = () => ctx.wide && BESIDE.matches;
-  const sides = () => [["talk", landlord ? "Apollo" : "Tenant"], ...(claude && !beside2() ? [["claude", "Claude"]] : []), ["notes", "Notes"]];
+  const sides = () => [["talk", landlord ? "Apollo" : "Tenant"], ...(claude && !beside2() ? [["claude", LANDLORD.name]] : []), ["notes", "Notes"]];
   const settle = () => { if (!sides().some(([key]) => key === mode)) mode = "talk"; };
 
   function say(text, bad = false) {
@@ -393,9 +393,9 @@ async function request(main, { case_id: id }, ctx) {
     if (BESIDE.matches) {
       if (claude) {
         talkHead.classList.remove("talk-head");
-        beside.setAttribute("aria-label", "Claude");
-        talkScroll.setAttribute("aria-label", "You and Claude");
-        talkHead.replaceChildren(h("h2", {}, "Claude"), claude.foot);
+        beside.setAttribute("aria-label", LANDLORD.name);
+        talkScroll.setAttribute("aria-label", `You and ${LANDLORD.name}`);
+        talkHead.replaceChildren(h("h2", {}, LANDLORD.name), claude.foot);
         talkScroll.replaceChildren(claude.body);
         talkRest.replaceChildren(talkScroll, h("div", { class: "desk-dock" }, claudeNotice, claude.input));
       }

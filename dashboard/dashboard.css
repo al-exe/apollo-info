@@ -501,7 +501,7 @@ textarea.input{resize:vertical;min-height:68px}
 .chat-usage svg{width:18px;height:18px;transform:rotate(-90deg)}
 .chat-usage circle{fill:none;stroke-width:2.5;stroke:var(--line2)}
 .chat-usage .arc{stroke:currentColor}
-.chat-usage .tip{position:absolute;z-index:12;bottom:100%;left:50%;transform:translateX(-50%);display:none;flex-direction:column;gap:2px;padding:9px 12px;
+.chat-usage .tip{position:absolute;z-index:12;bottom:100%;left:0;display:none;flex-direction:column;gap:2px;padding:9px 12px;
   border:1px solid var(--line2);border-radius:8px;background:var(--page);color:var(--muted);font-size:13px;line-height:1.4;white-space:nowrap;
   box-shadow:0 6px 20px rgba(13,16,20,.12);pointer-events:none}
 .chat-usage .tip strong{color:var(--ink);font-weight:600}
