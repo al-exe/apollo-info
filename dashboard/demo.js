@@ -29,6 +29,6 @@ export const path = (p) => (p.startsWith("/phones/") ? `/practice${p}` : `/pract
 // A new conversation counts its requests from the same number again (90001 up), so what the Desk kept for the old ones goes.
 export function forgetDrafts() {
   for (const store of [localStorage, sessionStorage]) {
-    for (const key of Object.keys(store)) if (/^apollo\.dashboard\.desk\.(draft|tab)\.9\d{4}\b/.test(key)) store.removeItem(key);
+    for (const key of Object.keys(store)) if (/^apollo\.dashboard\.(desk|request)\.(draft|tab)\.9\d{4}\b/.test(key)) store.removeItem(key);
   }
 }
