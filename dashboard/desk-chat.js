@@ -58,6 +58,10 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
   const status = h("p", { class: "chat-status", role: "status" });
   const fresh = h("button", { type: "button", class: "link small", onclick: () => act({ do: "new" }) }, "New chat");
   const cost = h("span", { class: "chat-cost" });
+  const past = h("div", { class: "chat-past" });   // History: the chats about this request, or an old one to read
+  const history = h("button", { type: "button", class: "link small", onclick: () => (looking ? back() : earlier()) }, "History");
+  const acts = h("span", { class: "chat-acts" }, fresh, history);
+  let looking = 0;   // over the chat: History is open. Counts up, so that an answer that comes late isn't shown
   const models = h("span", { class: "chat-models", role: "group", "aria-label": "Which Claude answers" });
   const box = h("textarea", { id: "claude-text", rows: 1, maxlength: 6000, placeholder: "Ask Claude about this request" });
   const go = h("button", { type: "button", class: "chat-go" });
@@ -78,7 +82,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
 
   // ---- what happened, one node each
 
-  function card(e) {
+  function card(e, old) {
     const send = (label) => h("button", { type: "button", class: "primary small", onclick: (ev) => settle(ev, "send") }, label);
     const settle = async (ev, what) => {
       ev.currentTarget.closest(".draft").querySelectorAll("button").forEach((b) => { b.disabled = true; });
@@ -94,8 +98,9 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
       failed: () => h("p", { class: "why" }, e.why),
       sent: () => h("p", { class: "by" }, `Sent to ${e.goes_to}.`),
       dropped: () => h("p", { class: "by" }, "You didn't send this."),
+      old: () => h("p", { class: "by" }, e.state === "waiting" ? "Not sent: this chat has ended." : "Apollo didn't say whether this went. Look at the conversation."),
       replaced: () => h("p", { class: "by" }, "Not sent: there's a newer draft."),
-    }[e.state];
+    }[old && ["waiting", "sending", "unsure"].includes(e.state) ? "old" : e.state];
     if (["dropped", "replaced"].includes(e.state)) {   // done with: one line, and its text a press away
       return h("details", { class: "draft past" }, h("summary", {}, `Draft for ${TO[e.to]}. `, foot().textContent), h("p", { class: "text" }, e.reads));
     }
@@ -103,15 +108,15 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
       : `Draft for ${TO[e.to]}`), h("p", { class: "text" }, e.reads), foot && foot());
   }
 
-  function node(e) {
+  function node(e, old) {
     if (e.kind === "you") return h("div", { class: "you" }, h("p", { class: "bubble" }, e.text));
     if (e.kind === "claude") {
       return h("div", { class: "claude" }, words(h, e.text), e.sources?.length > 0 && h("p", { class: "sources" }, "Sources: ",
         e.sources.filter((s) => s.url.startsWith("https://")).flatMap((s, i) => [i > 0 && ", ", link(h, s.url, s.title)])));
     }
-    if (e.kind === "draft") return card(e);
+    if (e.kind === "draft") return card(e, old);
     if (e.kind === "update") return h("p", { class: "update" }, e.text);
-    if (e.kind === "step") return h("p", { class: `step${e.ok === null ? " now" : ""}` }, e.text, e.ok === false && " (that didn't work)");
+    if (e.kind === "step") return h("p", { class: `step${e.ok === null && !old ? " now" : ""}` }, e.text, e.ok === false && " (that didn't work)");
     return h("p", { class: e.kind === "error" ? "why" : "update" }, e.text);
   }
 
@@ -132,9 +137,12 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
     status.replaceChildren(...(state.key === false ? ["There's no Claude API key on OMEN, so Claude can't answer."]
       : state.working ? [h("span", { class: "working" }, "Claude is working")]
       : state.failed ? [h("button", { type: "button", class: "link small", onclick: () => act({ do: "again" }) }, "Try again")] : []));
-    fresh.hidden = !nodes.size;
+    fresh.hidden = !nodes.size || looking > 0;
+    cost.hidden = looking > 0;
+    history.hidden = state.past === undefined;   // a server from before has none
+    acts.hidden = fresh.hidden && history.hidden;
     cost.replaceChildren(...(state.cost >= 0.005 ? [`About $${state.cost.toFixed(2)}`, h("span", { class: "of" }, " of API credit")] : []));
-    start.hidden = nodes.size > 0 || state.key === false;
+    start.hidden = nodes.size > 0 || state.key === false || looking > 0;
     pick();
   }
 
@@ -155,10 +163,48 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
     state = got;
     got.events.forEach(draw);
     bar();
-    if (got.events.length && (first ? log.closest(".chat-scroll") : stick)) toEnd();
+    if (!looking && got.events.length && (first ? log.closest(".chat-scroll") : stick)) toEnd();
     if (caseRev && got.case_rev !== caseRev) changed();
     caseRev = got.case_rev;
   }
+
+  // ---- History
+
+  const when = (at) => new Date(at * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  let turn = 0;
+  function over(on) {   // History, or the open chat with its bar
+    looking = on ? ++turn : 0;
+    history.textContent = on ? "Back to chat" : "History";
+    for (const n of [log, status, input]) n.hidden = Boolean(on);
+    past.hidden = !on;
+    bar();
+    if (on) start.hidden = true;
+  }
+  function back() {
+    over(false);
+    requestAnimationFrame(toEnd);
+  }
+  async function read(path, draw_) {   // what the server says about old chats, or why it doesn't
+    over(true);
+    const mine = looking;
+    past.replaceChildren(h("p", { class: "muted" }, "Loading…"));
+    let shown;
+    try {
+      shown = draw_(await api("GET", `/desk/${encodeURIComponent(id)}/chats${path}`));
+    } catch (e) {
+      if (e.message === "signed out") return;
+      shown = [h("p", { class: "why" }, e.message)];
+    }
+    if (looking !== mine) return;
+    past.replaceChildren(...shown);
+    if (log.closest(".chat-scroll")) scroller().scrollTop = 0;
+    else past.scrollIntoView({ block: "start" });   // a tab: it's under the summary
+  }
+  const earlier = () => read("", ({ chats }) => [h("p", { class: "muted" }, chats.length ? "Chats about this request" : "No chats about this request yet."),
+    ...chats.map((c) => h("button", { type: "button", class: `old${c.open ? " on" : ""}`, onclick: () => (c.open ? back() : one(c)) },
+      h("strong", {}, c.began), h("span", {}, when(c.at)), h("span", {}, c.open ? "Now open" : `${c.messages} ${c.messages === 1 ? "message" : "messages"}`)))]);
+  const one = (c) => read(`/${c.run}`, ({ events }) => [h("div", { class: "old-head" }, h("span", { class: "muted" }, `Ended chat, ${when(c.at)}`),
+    h("button", { type: "button", class: "link small", onclick: earlier }, "All chats")), h("div", { class: "chat-log" }, events.map((e) => node(e, true)))]);
 
   // ---- the operator
 
@@ -204,10 +250,11 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
     }
   }
 
-  bar();
-  start.hidden = fresh.hidden = true;   // until the first answer says what there is
   const input = h("div", { class: "composer" }, h("label", { class: "vh", for: "claude-text" }, "Ask Claude about this request"), box, go);
-  const foot = h("div", { class: "chat-foot" }, models, cost, fresh);
+  const foot = h("div", { class: "chat-foot" }, models, cost, acts);
+  past.hidden = true;
+  bar();
+  start.hidden = fresh.hidden = acts.hidden = true;   // until the first answer says what there is
   queueMicrotask(() => grow(box));
-  return { body: h("div", { class: "chat-body" }, start, log, status), input, foot, watch, toEnd };
+  return { body: h("div", { class: "chat-body" }, start, log, status, past), input, foot, watch, toEnd };
 }
