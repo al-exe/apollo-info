@@ -1,6 +1,7 @@
 // Desk: the requests an Apollo remote operator has (Apollo Gold), and what they do about them, from a phone first. In the look of
-// Cases ("Line B"): the list, then one request with when it's due, the tenant's words and photos, Apollo's next steps and the home's
-// notes, then Tenant, Landlord and Notes, with the text box at the bottom. On a computer the list sits on the left and the request is a
+// Cases ("Line B"): the list, then one request with its details in a box that folds, a summary and Apollo's next steps, then Tenant,
+// Landlord and Notes, with the text box at the bottom. The summary is Claude's where the server has it (`brief`, bot/desk_brief.py),
+// else what the tenant reported and the server's own next step. Tenant and Landlord can take the whole card (Expand). On a computer the list sits on the left and the request is a
 // card as tall as the window, with its own scroll: its title and its text box stay put.
 // Where the server has it (`chat`, the practice homes only so far), Claude is a tab too, or a second card just like it beside the
 // request on a wide window (desk-chat.js): it's one conversation, whichever way it's shown.
@@ -13,14 +14,14 @@
 // the page's own, so the same key never sends twice: a new key for each new message and after the route says no, the same key to
 // try again when the answer was lost. What's typed, and a Send whose answer was lost, are kept in this browser until it's settled.
 
-import { deskChat } from "../desk-chat.js?v=2";
+import { deskChat } from "../desk-chat.js?v=3";
 
 const DRAFTS = "apollo.dashboard.desk.draft";   // + .<request>.<tenant|landlord|notes|claude>: {text, key, unsure}
 const TABS = "apollo.dashboard.desk.tab";        // + .<request>
+const DETAILS = "apollo.dashboard.desk.details";  // "open" or "closed", as it was left on this device
 const SIDES = { tenant: "Tenant", landlord: "Landlord", notes: "Notes" };
 const BESIDE = window.matchMedia("(min-width: 1200px)");   // room for Claude beside the request
 const DEFINITE = [400, 403, 404, 409];  // the route said no: a new key. Anything else may have sent: the same key again
-const DAY = 86400;
 let refresh = null;   // the timer that looks for new texts on the open request
 let shownPage = null;     // the request's page that's drawn: an older one's chat stops asking for news
 let listCache = null;
@@ -28,19 +29,11 @@ let listCache = null;
 const first = (name) => (name || "").trim().split(/\s+/)[0] || "them";
 const names = (list) => list.length < 3 ? list.join(" and ") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
 
+// The date, the time and the time zone, in the zone of whoever is looking.
 function clock(at) {
   const d = new Date(at * 1000);
-  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  if (d.toDateString() === new Date().toDateString()) return time;
-  const near = Math.abs(Date.now() / 1000 - at) < 6 * DAY;
-  return `${d.toLocaleDateString([], near ? { weekday: "short" } : { month: "short", day: "numeric" })} ${time}`;
-}
-
-function age(at) {
-  const s = Date.now() / 1000 - at;
-  if (s < 3600) return `${Math.max(1, Math.round(s / 60))} min`;
-  if (s < DAY) return `${Math.round(s / 3600)} h`;
-  return clock(at);
+  return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+    ...(d.getFullYear() !== new Date().getFullYear() && { year: "numeric" }) });
 }
 
 function newKey() {
@@ -58,10 +51,11 @@ function keep(id, mode, draft) {
   } catch {}
 }
 
-// When it's due, as words: an emergency, late, or by when.
-function due(h, r, by = "Due") {
+// By when the landlord was promised an answer, as words, until they've had one. An emergency says that instead.
+const heard = (r) => r.heard ?? Boolean(r.answered);   // a server from before says only `answered`
+function due(h, r, by = "Answer by") {
   if (r.urgent) return h("span", { class: "status alert" }, "Emergency");
-  return h("span", { class: `status${r.late ? " late" : ""}` }, r.late ? `Late, due ${clock(r.due)}` : `${by} ${clock(r.due)}`);
+  return !heard(r) && h("span", { class: `status${r.late ? " late" : ""}` }, r.late ? `Late, answer was due ${clock(r.due)}` : `${by} ${clock(r.due)}`);
 }
 const WAITING = { you: "Waiting for you", tenant: "Waiting for the tenant", landlord: "Waiting for the landlord" };
 
@@ -102,13 +96,12 @@ function minimize(pane, { h, icon }) {
   pane.prepend(button);
 }
 
-// The strip: every request still a press away, by when it's due.
+// The strip: every request still a press away, by its home and number. A dot: it's waiting for you.
 function deskStrip(data, { h }, current) {
-  const day = (at) => { const d = new Date(at * 1000);
-    return d.toDateString() === new Date().toDateString() ? clock(at) : clock(at).replace(/ \d+:.*$/, ""); };
-  const tile = (r) => h("a", { class: `tile${r.urgent ? " alert" : r.waiting_on === "you" ? " you" : ""}`, href: `#/desk/${r.id}`, title: r.summary,
-    "aria-label": [r.summary, r.urgent ? "Emergency" : `${r.late ? "Late, due" : "Due"} ${clock(r.due)}`, WAITING[r.waiting_on]].filter(Boolean).join(". "),
-    "aria-current": String(r.id) === String(current) ? "true" : null }, h("span", {}, r.late ? "Late" : "Due"), h("span", {}, day(r.due)));
+  const tile = (r) => h("a", { class: `tile${r.urgent ? " alert" : ""}${r.waiting_on === "you" ? " you" : ""}`, href: `#/desk/${r.id}`, title: r.summary,
+    "aria-label": [r.property.name, `#${r.id}`, r.summary, due(h, r)?.textContent, WAITING[r.waiting_on]].filter(Boolean).join(". "),
+    "aria-current": String(r.id) === String(current) ? "true" : null },
+  h("span", { class: "home" }, r.property.name), h("span", { class: "id" }, `#${r.id}`), !r.urgent && r.late && h("span", { class: "late" }, "Late"));
   return h("div", { class: "strip" }, groups(data.requests).map(([, rows]) => h("div", { class: "rows" }, rows.map(tile))));
 }
 
@@ -119,7 +112,7 @@ function deskList(data, ctx, current) {
     "aria-current": String(r.id) === String(current) ? "true" : null },
     h("span", { class: "top" }, h("strong", {}, r.summary)),
     h("span", { class: "sub" }, r.urgent ? h("span", { class: "status alert" }, WAITING[r.waiting_on] || "Emergency") : due(h, r),
-      h("span", {}, r.property.name), r.last && h("span", { class: "age" }, age(r.last.at))));
+      h("span", {}, r.property.name), r.last && h("span", { class: "age" }, `Last ${r.last.kind === "call" ? "call" : "text"} ${clock(r.last.at)}`)));
   if (!data.requests.length) {
     return [h("div", { class: "page" }, h("h1", {}, "Desk"),
       h("p", { class: "empty" }, "Nothing is with you. When a landlord hands a request over, it shows up here."))];
@@ -142,7 +135,7 @@ async function list(main, params, ctx) {
 // ---- one request
 
 async function one(main, { case_id }, ctx) {
-  const { api, h } = ctx;
+  const { api, h, icon } = ctx;
   clearInterval(refresh);
   const id = case_id;
   const [got, listData] = await Promise.all([api("GET", `/desk/${encodeURIComponent(id)}`), ctx.wide ? getList(api) : null]);
@@ -156,6 +149,7 @@ async function one(main, { case_id }, ctx) {
   const content = h("div", { class: "case desk" });
   const notice = h("p", { class: "desk-notice", role: "status", "aria-live": "polite" });
   let dock = null;
+  let full = false;   // Tenant or Landlord has the whole card
   const busy = () => content.querySelector(".call, .give-back .buttons");   // a form open on the page: don't draw over it
 
   const reload = async () => {
@@ -163,7 +157,9 @@ async function one(main, { case_id }, ctx) {
       const fresh = await api("GET", `/desk/${encodeURIComponent(id)}`);
       if (location.hash !== `#/desk/${id}` || busy()) return;
       if (JSON.stringify(fresh) !== JSON.stringify(data)) {
+        const only = JSON.stringify({ ...fresh, brief: 0 }) === JSON.stringify({ ...data, brief: 0 });
         data = fresh;
+        if (only) return content.querySelector(".brief")?.replaceWith(summary());   // the rest stays as it is under the operator's hands
         draw();
         dock?.people();
       }
@@ -219,8 +215,9 @@ async function one(main, { case_id }, ctx) {
     const byId = new Map(data[side].map((p) => [p.id, p]));
     const texts = data[side].flatMap((p) => p.texts.map((t) => ({ ...t, person: p })))
       .sort((a, b) => a.at - b.at || a.id - b.id);
-    if (!texts.length) return h("p", { class: "muted" }, "No texts yet.");
-    return h("div", { class: "talk" }, texts.map((t) => {
+    const report = side === "tenant" && reported();
+    if (!texts.length && !report) return h("p", { class: "muted" }, "No texts yet.");
+    return h("div", { class: "talk" }, report, texts.map((t) => {
       const who = first(byId.get(t.person.id)?.name);
       const pics = t.photos ? ` (${t.photos} ${t.photos === 1 ? "photo" : "photos"})` : "";
       if (t.kind === "from") {
@@ -239,6 +236,28 @@ async function one(main, { case_id }, ctx) {
     }));
   }
 
+  // What the tenant wrote when they reported it, and their photos: the first message of their conversation.
+  function reported() {
+    const r = data.request;
+    const said = data.words || (r.details || "").trim();
+    const pics = data.photos.length > 0 && h("div", { class: "photos" }, data.photos.map((n) => photos.has(n)
+      ? h("img", { src: `data:image/jpeg;base64,${photos.get(n)}`, alt: `The tenant's photo ${n}`,
+        onclick: (e) => e.currentTarget.classList.toggle("big") })
+      : h("span", { class: "slot" }, `Photo ${n}`)));
+    return (said || pics) && h("div", { class: "msg" }, h("span", { class: "by" }, `${data.tenant[0] ? first(data.tenant[0].name) : "The tenant"} reported it, ${clock(r.created)}`),
+      said && h("p", { class: "bubble" }, said), pics);
+  }
+
+  // Where it stands. Without Claude's: what the tenant reported, and the next step as the server works it out.
+  function summary() {
+    const b = data.brief || {};
+    const at = b.lead && { ready: `Updated ${clock(b.at)}`, writing: "Updating…", failed: `Couldn't be updated since ${clock(b.at)}` }[b.state];
+    const row = (name, words, next) => words && h("div", { class: next ? "nx" : null }, h("dt", {}, name), h("dd", {}, words));
+    return h("section", { class: "brief" }, h("h2", {}, "Summary", h("span", { role: "status" }, at || (b.state === "writing" && "Being written…"))),
+      h("p", { class: "lead" }, b.lead || data.words || data.request.details || data.request.summary),
+      h("dl", {}, row("What happened last", b.last), row("Next", b.next || data.next?.do, true)));
+  }
+
   function notes() {
     if (!data.notes.length) return h("p", { class: "muted" }, "No notes yet. Notes stay on the Desk: they're never texted.");
     return h("ul", { class: "notes" }, data.notes.map((n) => h("li", {},
@@ -249,29 +268,26 @@ async function one(main, { case_id }, ctx) {
   function draw() {
     const r = data.request;
     const fact = (name, ...value) => h("div", {}, h("dt", {}, name), h("dd", {}, ...value));
-    const facts = h("dl", { class: "desk-facts" },
-      fact("Due", due(h, r, "By"), r.urgent && r.late && h("span", {}, "Nobody reached yet")),
-      !r.urgent && fact("Landlord", r.answered ? "Has heard from you" : "Hasn't heard from you yet"),
-      fact("Property", [r.property.name, r.property.address].filter(Boolean).join(", ")),
-      r.location && fact("Where", r.location),
+    const people_ = (side) => data[side].filter((p) => p.texted).map((p) => p.name).join(", ") || data[side].map((p) => p.name).join(", ");
+    let kept = null;   // until someone folds or opens it: open on a computer, folded on a phone, where the summary would be off the screen
+    try { kept = localStorage.getItem(DETAILS); } catch {}
+    const isOpen = kept ? kept === "open" : matchMedia("(min-width: 900px)").matches;
+    const details = h("details", { class: "meta", open: isOpen, }, h("summary", { onclick: () => {
+      try { localStorage.setItem(DETAILS, details.open ? "closed" : "open"); } catch {}   // it's about to change
+    } }, "Details", h("span", { class: "short" }, [people_("tenant"), r.property.name].filter(Boolean).join(", "), (r.urgent || r.late) && due(h, r)), icon("down")),
+    h("dl", { class: "desk-facts" },
+      r.urgent ? fact("Priority", due(h, r), r.late && h("span", {}, "Nobody reached yet"))
+        : !heard(r) && fact("Answer landlord by", h("span", { class: `status${r.late ? " late" : ""}` }, clock(r.due), r.late && ". Late")),
       fact("Reported", clock(r.created)),
-      fact("Handed over", clock(r.taken)));
-    const said = data.words ? [data.words] : (r.details || "").split("\n").map((s) => s.trim()).filter(Boolean);
-    const pics = data.photos.length > 0 && h("div", { class: "photos" }, data.photos.map((n) => photos.has(n)
-      ? h("img", { src: `data:image/jpeg;base64,${photos.get(n)}`, alt: `The tenant's photo ${n}`,
-        onclick: (e) => e.currentTarget.classList.toggle("big") })
-      : h("span", { class: "slot" }, `Photo ${n}`)));
-    const showNotes = sessionStorage.getItem(`${TABS}.notes`) === "1";
-    const notesToggle = data.home_notes.length > 0 && h("button", { type: "button", class: "link small notes-toggle",
-      "aria-expanded": String(showNotes), onclick: () => {
-        sessionStorage.setItem(`${TABS}.notes`, showNotes ? "0" : "1");
-        draw();
-        content.querySelector(".notes-toggle").focus();
-      } }, "The home's notes ", h("span", { class: "n" }, data.home_notes.length));
-    const homeNotes = notesToggle && showNotes && h("div", { class: "home-notes" },
-      data.home_notes.map((s) => h("div", { class: `home-note${s.staff_only ? " staff" : ""}` },
-        h("h3", {}, s.heading),   // a staff-only one says so itself ("Staff only: ...")
-        s.text.split("\n").filter((l) => l.trim()).map((l) => h("p", {}, l)))));
+      fact("Handed over", clock(r.taken)),
+      people_("tenant") && fact("Tenant", people_("tenant")),
+      people_("landlord") && fact("Landlord", people_("landlord")),
+      fact("Property", [r.property.name, r.property.address].filter(Boolean).join(", ")),
+      r.location && fact("Where", r.location)),
+    h("div", { class: "meta-foot" }, h("a", { class: "link small", href: `#/knowledge/${r.property.id}`, target: "_blank", rel: "noopener" }, `${r.property.name} property page`),
+      backButton()));
+    const wide = full && (mode === "tenant" || mode === "landlord");   // Notes and Claude have no Expand
+    page.classList.toggle("full", wide);
     const tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Who" }, Object.entries(sides()).map(([key, label]) => h("button", {
       type: "button", role: "tab", "aria-selected": String(mode === key), onclick: () => {
         if (mode === key) return;
@@ -281,20 +297,24 @@ async function one(main, { case_id }, ctx) {
         newDock();
         content.querySelector("[role=tab][aria-selected=true]").focus();   // drawn again: the keyboard stays where it was
       } }, label, key === "notes" && data.notes.length > 0 && [" ", h("span", { class: "n" }, data.notes.length)])));
+    const grower = (mode === "tenant" || mode === "landlord") && h("button", { type: "button", class: "link small grow", "aria-expanded": String(wide), onclick: () => {
+      full = !full;
+      draw();
+      content.querySelector(".grow").focus();
+      if (full) content.scrollTop = content.scrollHeight;   // the newest texts, by the box
+    } }, icon(wide ? "collapse" : "expand"), h("span", {}, wide ? "Collapse" : "Expand"));
     head.replaceChildren(h("a", { class: "link back phone-only", href: "#/desk" }, "All requests"),
       h("h1", {}, r.summary), h("span", { class: "pill id" }, `#${r.id}`));
     content.replaceChildren(...[
-      facts,
-      said.length > 0 && h("section", {}, h("h2", {}, "What the tenant reported"), said.map((s) => h("p", { class: "bubble" }, s)), pics),
-      !said.length && pics && h("section", {}, h("h2", {}, "The tenant's photos"), pics),
-      data.next_steps.length > 0 && h("section", { class: "next" }, h("h2", {}, "Apollo's next steps"),
+      details,
+      summary(),
+      data.next_steps.length > 0 && h("section", { class: "steps" }, h("h2", {}, "Apollo's next steps for the landlord"),
         data.next_steps.map((line) => h("p", {}, line))),
-      h("div", { class: "desk-tools" }, notesToggle, homeNotes, backButton()),
-      h("section", { class: "desk-tabs" }, tabs, h("div", { class: "tab-panel", role: "tabpanel" },
+      h("section", { class: "desk-tabs" }, h("div", { class: "tab-row" }, tabs, grower), h("div", { class: "tab-panel", role: "tabpanel" },
         mode === "claude" ? claude.body : mode === "notes" ? notes() : [people(mode), talk(mode)]))].filter(Boolean));
   }
 
-  // Back: two presses, the second says what happens.
+  // Back: two presses, the second says what happens. At the end of Details.
   function backButton() {
     const box = h("div", { class: "give-back" });
     const ask = () => box.replaceChildren(h("p", {}, `Give #${data.request.id} back? The landlord and the tenant are texted that it's the `

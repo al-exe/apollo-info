@@ -53,6 +53,9 @@ export function icon(name) {
     pencil: [["path", { d: "M4 20h4L19 9l-4-4L4 16z" }]],
     send: [["path", { d: "M12 19V5M5 12l7-7 7 7" }]],
     list: [["rect", { x: 3, y: 4.5, width: 18, height: 15, rx: 2.5 }], ["path", { d: "M9 4.5v15" }]],
+    expand: [["path", { d: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" }]],
+    collapse: [["path", { d: "M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7" }]],
+    down: [["path", { d: "M6 9l6 6 6-6" }]],
     stop: [["rect", { x: 7, y: 7, width: 10, height: 10, rx: 1.5, fill: "currentColor" }]],
   }[name];
   for (const [tag, attrs] of shapes) {
@@ -324,7 +327,7 @@ function drawStrip() {
   document.querySelector(".demo-strip")?.remove();
   document.body.classList.toggle("demo", inDemo());
   if (!inDemo()) return;
-  const says = h("p", { role: "status" }, "Demo", h("span", { class: "wide-only" }, ": made-up homes and people"), ". Nothing is texted.");
+  const says = h("p", { role: "status" }, "Demo mode: Claude API in use");
   const again = h("button", { type: "button", onclick: async () => {
     const mine = gen;
     again.disabled = true;
@@ -338,7 +341,7 @@ function drawStrip() {
       return;
     }
     if (mine === gen) redraw();
-  } }, "New conversation");
+  } }, "Reset demo");
   document.querySelector(".bar").after(h("aside", { class: "demo-strip", "aria-label": "Demo mode" }, says, again,
     h("button", { type: "button", "aria-label": "Leave demo", onclick: () => { demo.leave(); redraw(); } }, "Leave",
       h("span", { class: "wide-only" }, " demo"))));
@@ -437,7 +440,7 @@ async function start(who) {
   for (const m of me.modules) {
     if (!/^[a-z_]+$/.test(m.id) || loaded.has(m.id)) continue;
     try {
-      loaded.set(m.id, (await import(`./modules/${m.id}.js?v=27`)).default);
+      loaded.set(m.id, (await import(`./modules/${m.id}.js?v=28`)).default);
     } catch (e) {
       // A module the server lists that this page can't load (the server is newer than the page) is left out, not the whole menu.
       console.error(`The ${m.id} module didn't load, so it's left out of the menu.`, e);

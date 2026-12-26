@@ -438,22 +438,47 @@ textarea.input{resize:vertical;min-height:68px}
 .desk-facts dd{margin-top:1px;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;column-gap:12px}
 .desk-facts .status{font-size:inherit;white-space:normal}
 
-/* the home's notes, and giving the request back: two quiet words on one line, each opens under it */
-.desk-tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;column-gap:20px;margin:-10px 0 -14px}
-.desk-tools .give-back:has(p){order:1;flex-basis:100%;margin:4px 0 14px;padding:14px 16px;border:1px solid var(--line2);border-radius:8px;
-  display:flex;flex-direction:column;gap:12px;line-height:1.5}
-.desk-tools .give-back .buttons{display:flex;gap:16px;align-items:center}
-.home-notes{order:2;flex-basis:100%;display:flex;flex-direction:column;gap:14px;margin:2px 0 14px;padding:14px 16px;border-radius:8px;background:var(--soft);
-  font-size:14.5px;line-height:1.5}
-.home-note h3{font-size:13px;font-weight:600;line-height:1.5;color:var(--muted)}
-.home-note.staff h3{color:var(--accent)}
-.home-note p{overflow-wrap:anywhere}
+/* its details fold away, and stay as they were left. At their end, giving the request back */
+.meta{border:1px solid var(--line);border-radius:8px;background:var(--page)}
+.meta summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:8px;cursor:pointer;list-style:none;font-size:13px;font-weight:600;
+  color:var(--muted)}
+.meta summary::-webkit-details-marker{display:none}
+.meta summary svg{width:18px;height:18px;margin-left:auto;flex-shrink:0}
+.meta[open] summary svg{transform:rotate(180deg)}
+.meta .short{display:flex;flex-wrap:wrap;column-gap:12px;min-width:0;font-size:14px;font-weight:400;color:var(--ink);overflow-wrap:anywhere}
+.meta .short .status{font-size:inherit;white-space:normal}
+.meta[open] .short{display:none}
+.meta .desk-facts{border:0;background:none;padding-top:2px}
+.meta-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:20px;margin-top:-8px;padding:0 16px 2px}
+.give-back:has(p){flex-basis:100%;display:flex;flex-direction:column;gap:12px;margin:2px 0 12px;padding-top:14px;border-top:1px solid var(--line2);line-height:1.5}
+.give-back .buttons{display:flex;gap:16px;align-items:center}
 
-.notes-toggle{gap:5px}
+/* the summary: where it stands, what happened last, and in blue what's next */
+.case section.brief{gap:12px}
+.case .brief>h2{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;justify-content:space-between;font-size:16px;letter-spacing:-.02em;color:var(--ink)}
+.brief h2 span{font-size:13px;font-weight:400;letter-spacing:-.005em;color:var(--muted)}
+.brief .lead{font-size:17px;line-height:1.45;overflow-wrap:anywhere}
+.brief dl{display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.45}
+.brief dl div{display:grid;gap:0 12px}
+.brief dt{color:var(--muted);font-size:13px;font-weight:600;line-height:1.6}
+.brief dd{overflow-wrap:anywhere}
+.brief .nx{margin:2px -12px 0;padding:10px 12px;border-radius:8px;background:var(--btn-soft)}
+.brief .nx dt{color:var(--btn)}
+.brief .nx dd{font-weight:600}
+.steps p{font-size:14.5px;line-height:1.5}
+
+/* Expand: a conversation has the whole card, and the rest waits */
+.desk-page.full :is(.meta,.brief,.steps){display:none}
 
 /* the conversations: the tabs stay in reach while the texts scroll */
 .case section.desk-tabs{gap:12px}
-.desk-tabs .tabs{position:sticky;top:var(--top);z-index:4;background:var(--bg)}
+.tab-row{position:sticky;top:var(--top);z-index:4;display:flex;background:var(--bg);border-bottom:1px solid var(--line)}
+.tab-row .tabs{border:0}
+.tab-row .grow{margin-left:auto;gap:6px}
+.tab-row .grow svg{width:16px;height:16px}
+.tab-row .tabs button{white-space:nowrap}
+@media (max-width:479px){.tab-row .grow{min-width:44px;justify-content:flex-end}
+  .tab-row .grow span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 .desk-tabs .tabs button:hover{color:var(--ink)}
 .tab-panel{display:flex;flex-direction:column;gap:12px}
 .desk-people{list-style:none;padding:0;display:flex;flex-direction:column}
@@ -543,13 +568,20 @@ textarea.input{resize:vertical;min-height:68px}
 .chat-models button[aria-pressed=true]{background:var(--bubble);color:var(--ink);font-weight:600}
 .chat-cost{white-space:nowrap}
 .chat-cost:empty{display:none}
-.chat-foot .link{margin-left:auto}
+.chat-acts{display:flex;gap:16px;margin-left:auto;white-space:nowrap}
+/* History: the chats there were, and one of them to read */
+.chat-past{display:flex;flex-direction:column;gap:8px;scroll-margin-top:calc(var(--top) + 60px)}
+.desk-claude .desk-dock:has(.composer[hidden]):has(.desk-notice:empty){display:none}
+.chat-past>p{font-size:13px;margin-bottom:4px}
+.chat-past .old{display:flex;flex-wrap:wrap;gap:2px 14px;padding:11px 14px;border:1px solid var(--line2);border-radius:8px;background:none;text-align:left;font-size:13px;color:var(--muted)}
+.chat-past .old strong{flex:1 0 100%;font-size:15px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.chat-past .old:hover{border-color:var(--btn)}
+.chat-past .old.on{border-color:var(--btn);background:var(--btn-soft)}
+.old-head{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:13px;margin-bottom:6px}
 .desk-dock .chat-foot{margin:-4px 0 -6px}
 @media (max-width:430px){.chat-foot{gap:10px}.chat-models button{min-width:56px;padding:0 6px}
   .chat-foot .of{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 
-/* the list: when it's due first, then the home; how long ago at the end of the line */
-.row .sub .age{margin-left:auto}
 .strip,.list-toggle{display:none}
 
 @media (min-width:900px){
@@ -572,11 +604,14 @@ textarea.input{resize:vertical;min-height:68px}
   .mini .list-toggle{right:12px}
   .mini>.strip{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:20px;padding:58px 0 16px;scrollbar-width:none}
   .tile{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:8px;
-    background:var(--page);text-decoration:none;font-size:12px;line-height:1.35;letter-spacing:-.01em;color:var(--muted);white-space:nowrap}
+    background:var(--page);text-decoration:none;font-size:12px;line-height:1.35;letter-spacing:-.01em;color:var(--muted);position:relative;padding:8px 4px;text-align:center}
   .tile:hover{border-color:var(--line2)}
-  .tile:is(.you,.alert) span+span{color:var(--ink);font-weight:600}
+  .tile .home{font-weight:600;color:var(--ink);line-height:1.3;overflow-wrap:anywhere}
+  .tile .id{font-size:11px}
+  .tile .late{font-size:11px;font-weight:600;color:var(--ink)}
+  .tile.you::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--btn)}
   .tile.alert{border:1.5px solid var(--alert);background:var(--alert-soft)}
-  .tile.alert span+span{color:var(--alert)}
+  .tile.alert::after{background:var(--alert)}
   .tile[aria-current=true]{border:1.5px solid var(--btn);background:var(--btn-soft)}
   .tile.alert[aria-current=true]{border-color:var(--alert);background:var(--alert-soft);box-shadow:inset 0 0 0 1px var(--alert)}
 
@@ -588,12 +623,13 @@ textarea.input{resize:vertical;min-height:68px}
   .desk-head h1{font-size:20px;letter-spacing:-.03em;line-height:1.3}
   .desk-rest{display:flex;flex-direction:column;min-height:0;min-width:0}
   .case.desk{flex:1;min-height:0;overflow-y:auto;margin:0;padding:20px var(--side) 24px;border:0;border-radius:0;background:none;container-type:inline-size}
-  .desk-tabs .tabs{top:-20px;background:var(--page)}
-  .desk-facts{border:0;background:var(--bg)}
+  .tab-row{top:-20px;background:var(--page)}
+  .meta{border:0;background:var(--bg)}
   .desk-dock{position:static;padding:12px var(--side) 16px;max-height:60%;flex-shrink:0}
   .composer textarea{font-size:15px}
 }
-@container (min-width:500px){.desk-facts{grid-template-columns:1fr 1fr 1.3fr}}
+@container (min-width:440px){.desk-facts{grid-template-columns:repeat(3,auto);justify-content:space-between}}
+@container (min-width:500px){.brief dl div{grid-template-columns:132px minmax(0,1fr)}}
 @media (min-width:1200px){
   .desk-split>.pane-content.with-claude{grid-template-columns:repeat(2,minmax(0,1fr))}
   .desk-claude .desk-head{flex-wrap:nowrap;align-items:center;gap:14px;padding-block:5px;container-type:inline-size}
