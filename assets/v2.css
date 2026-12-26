@@ -69,7 +69,7 @@ svg{display:block}
 .dash-views{flex:1;display:grid}.dash-view{grid-area:1/1;min-width:0;visibility:hidden;opacity:0;transition:opacity .3s}.dash-view.on{visibility:visible;opacity:1}
 .dash-head{display:flex;align-items:center;gap:9px;padding:15px 20px;border-bottom:1px solid var(--line);font-size:18px;font-weight:650;letter-spacing:-.01em}
 .dash-facts{display:grid;gap:18px;padding:20px}.dash-facts b{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:3px}
-.dash-you{width:fit-content;margin:20px 20px 0 auto;padding:9px 15px;border-radius:var(--radius-bubble);border-bottom-right-radius:4px;background:var(--accent-soft);font-size:16px}
+.dash-you{width:fit-content;margin:20px 20px 0 auto;padding:9px 15px;border-radius:var(--radius-bubble);border-bottom-right-radius:4px;background:var(--btn);color:var(--btn-ink);font-size:16px}
 .dash-says{display:grid;gap:12px;padding:18px 20px 20px;line-height:1.5}.dash-says strong{font-weight:650}.dash-says ol{display:grid;gap:10px;margin:0;padding-left:22px}.dash-says li::marker{color:var(--muted)}
 .dash-ask{display:flex;justify-content:space-between;align-items:center;margin:0 16px 16px;padding:11px 14px;border:1px solid var(--line);border-radius:var(--radius-card-wide);color:var(--muted);font-size:15px}
 @media(max-width:620px){.dash{grid-template-columns:minmax(0,1fr);padding:10px;min-height:0;flex-basis:100%}.dash-list{padding:8px 4px 0}.dash-more,.dash:not([data-at="0"]) .dash-list,.dash[data-at="0"] .dash-ask{display:none}}
