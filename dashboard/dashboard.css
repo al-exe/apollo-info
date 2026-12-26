@@ -502,8 +502,6 @@ textarea.input{resize:vertical;min-height:68px}
 .chat-models button::after{content:"";position:absolute;inset:-7px 0}
 .chat-models button:hover{color:var(--ink)}
 .chat-models button[aria-pressed=true]{background:var(--bubble);color:var(--ink);font-weight:600}
-.chat-cost{white-space:nowrap}
-.chat-cost:empty{display:none}
 .chat-acts{display:flex;gap:16px;margin-left:auto;white-space:nowrap}
 /* History: the chats there were, and one of them to read */
 .chat-past{display:flex;flex-direction:column;gap:8px;scroll-margin-top:calc(var(--top) + 60px)}
@@ -515,8 +513,7 @@ textarea.input{resize:vertical;min-height:68px}
 .chat-past .old.on{border-color:var(--btn);background:var(--btn-soft)}
 .old-head{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:13px;margin-bottom:6px}
 .desk-dock .chat-foot{margin:-4px 0 -6px}
-@media (max-width:430px){.chat-foot{gap:10px}.chat-models button{min-width:56px;padding:0 6px}
-  .chat-foot .of{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+@media (max-width:430px){.chat-foot{gap:10px}.chat-models button{min-width:56px;padding:0 6px}}
 
 .strip,.list-toggle{display:none}
 
@@ -585,4 +582,3 @@ textarea.input{resize:vertical;min-height:68px}
   .chat-scroll>.chat-body{min-height:100%}
   .chat-scroll .chat-start{margin-top:auto}
 }
-@container (max-width:400px){.chat-foot .of{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}

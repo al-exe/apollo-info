@@ -57,7 +57,6 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
   const start = h("div", { class: "chat-start" });
   const status = h("p", { class: "chat-status", role: "status" });
   const fresh = h("button", { type: "button", class: "link small", onclick: () => act({ do: "new" }) }, "New chat");
-  const cost = h("span", { class: "chat-cost" });
   const past = h("div", { class: "chat-past" });   // History: the chats about this request, or an old one to read
   const history = h("button", { type: "button", class: "link small", onclick: () => (looking ? back() : earlier()) }, "History");
   const acts = h("span", { class: "chat-acts" }, fresh, history);
@@ -111,8 +110,9 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
   function node(e, old) {
     if (e.kind === "you") return h("div", { class: "you" }, h("p", { class: "bubble" }, e.text));
     if (e.kind === "claude") {
-      return h("div", { class: "claude" }, words(h, e.text), e.sources?.length > 0 && h("p", { class: "sources" }, "Sources: ",
-        e.sources.filter((s) => s.url.startsWith("https://")).flatMap((s, i) => [i > 0 && ", ", link(h, s.url, s.title)])));
+      const sources = (e.sources || []).filter((s) => s.url.startsWith("https://") && !e.text.includes(s.url));   // the others are links in the text
+      return h("div", { class: "claude" }, words(h, e.text), sources.length > 0 && h("p", { class: "sources" }, "Sources: ",
+        sources.flatMap((s, i) => [i > 0 && ", ", link(h, s.url, s.title)])));
     }
     if (e.kind === "draft") return card(e, old);
     if (e.kind === "update") return h("p", { class: "update" }, e.text);
@@ -132,23 +132,21 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
     const stop = state.working && !box.value.trim();
     go.replaceChildren(icon(stop ? "stop" : "send"));
     go.setAttribute("aria-label", stop ? "Stop" : "Send to Claude");
-    go.disabled = state.key === false || (!stop && !box.value.trim());
+    go.disabled = Boolean(state.off) || (!stop && !box.value.trim());
     log.setAttribute("aria-busy", String(Boolean(state.working)));
-    status.replaceChildren(...(state.key === false ? ["There's no Claude API key on OMEN, so Claude can't answer."]
+    status.replaceChildren(...(state.off ? [state.off]
       : state.working ? [h("span", { class: "working" }, "Claude is working")]
       : state.failed ? [h("button", { type: "button", class: "link small", onclick: () => act({ do: "again" }) }, "Try again")] : []));
     fresh.hidden = !nodes.size || looking > 0;
-    cost.hidden = looking > 0;
     history.hidden = state.past === undefined;   // a server from before has none
     acts.hidden = fresh.hidden && history.hidden;
-    cost.replaceChildren(...(state.cost >= 0.005 ? [`About $${state.cost.toFixed(2)}`, h("span", { class: "of" }, " of API credit")] : []));
-    start.hidden = nodes.size > 0 || state.key === false || looking > 0;
+    start.hidden = nodes.size > 0 || Boolean(state.off) || looking > 0;
     pick();
   }
 
   // Opus or Sonnet, for the next message on. The server says which there are: one from before this says none, and nothing shows
   function pick() {
-    const all = Object.entries(state.key === false ? {} : state.models || {});
+    const all = Object.entries(state.off ? {} : state.models || {});
     if (models.childElementCount !== all.length) {
       models.replaceChildren(...all.map(([id, name]) => h("button", { type: "button", "data-model": id, title: `Claude ${name}`,
         onclick: () => state.model !== id && act({ do: "model", model: id }) }, name.split(" ")[0])));
@@ -251,7 +249,7 @@ export function deskChat(ctx, { id, post, changed, draft, keep, open, grow }) {
   }
 
   const input = h("div", { class: "composer" }, h("label", { class: "vh", for: "claude-text" }, "Ask Claude about this request"), box, go);
-  const foot = h("div", { class: "chat-foot" }, models, cost, acts);
+  const foot = h("div", { class: "chat-foot" }, models, acts);
   past.hidden = true;
   bar();
   start.hidden = fresh.hidden = acts.hidden = true;   // until the first answer says what there is
