@@ -231,7 +231,7 @@ async function request(main, { case_id: id }, ctx) {
     const last = data.timeline.filter((e) => !["note", "correct", "trying", "said"].includes(e.kind)).at(-1);
     const row = (name, words, next) => words && h("div", { class: next ? "nx" : null }, h("dt", {}, name), h("dd", {}, words));
     return h("section", { class: "brief" }, h("h2", {}, "Summary"), h("p", { class: "lead" }, (r.details || "").trim() || r.summary),
-      h("dl", {}, row("What happened last", last && `${last.text}, ${clock(last.at)}`),
+      h("dl", {}, row("Previously", last && `${last.text}, ${clock(last.at)}`),
         data.next_steps.length > 0 ? row("Apollo's next step", [...data.next_steps.map((line) => h("p", {}, line)),
           h("p", { class: "fine" }, "A suggestion, not checked. What happens is your call.")], true)
           : isNew(r) && landlord && !data.handed_over && row("Next", "Text Apollo what you'd like to do.", true)),

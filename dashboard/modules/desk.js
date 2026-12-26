@@ -210,7 +210,7 @@ async function one(main, { case_id }, ctx) {
     const row = (name, words, next) => words && h("div", { class: next ? "nx" : null }, h("dt", {}, name), h("dd", {}, words));
     return h("section", { class: "brief" }, h("h2", {}, "Summary", h("span", { role: "status" }, at || (b.state === "writing" && "Being written…"))),
       h("p", { class: "lead" }, b.lead || data.words || data.request.details || data.request.summary),
-      h("dl", {}, row("What happened last", b.last), row("Next", b.next || data.next?.do, true)));
+      h("dl", {}, row("Previously", b.last), row("Next", b.next || data.next?.do, true)));
   }
 
   function notes() {

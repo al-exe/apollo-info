@@ -526,10 +526,11 @@ textarea.input{resize:vertical;min-height:68px}
   .mini>.page{display:none}
   .mini .list-toggle{right:12px}
   .mini>.strip{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:20px;padding:58px 0 16px;scrollbar-width:none}
-  .tile{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:8px;
-    background:var(--page);text-decoration:none;font-size:12px;line-height:1.35;letter-spacing:-.01em;color:var(--muted);position:relative;padding:8px 4px;text-align:center}
+  /* every one the same square, whatever its home is called (Alex, 2026-12-25): room for a name in two lines, the number and Late */
+  .tile{display:flex;flex-direction:column;justify-content:center;align-items:center;flex-shrink:0;height:68px;overflow:hidden;border:1px solid var(--line);border-radius:8px;
+    background:var(--page);text-decoration:none;font-size:12px;line-height:1.35;letter-spacing:-.01em;color:var(--muted);position:relative;padding:0 4px;text-align:center}
   .tile:hover{border-color:var(--line2)}
-  .tile .home{font-weight:600;color:var(--ink);line-height:1.3;overflow-wrap:anywhere}
+  .tile .home{font-weight:600;color:var(--ink);line-height:1.3;overflow-wrap:anywhere;word-spacing:.3em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   .tile .id{font-size:11px}
   .tile .late{font-size:11px;font-weight:600;color:var(--ink)}
   .tile.you::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--btn)}
