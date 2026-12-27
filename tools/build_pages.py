@@ -175,7 +175,7 @@ def home():
 <div class="hero-texts"><div class="texts" id="live-texts"><button class="texts-toggle" type="button" hidden aria-label="Pause the conversation"><svg viewBox="0 0 14 14" aria-hidden="true"><path class="i-pause" fill="currentColor" d="M3 2h3v10H3zM8 2h3v10H8z"/><path class="i-play" fill="currentColor" d="M3 1.5v11l9.5-5.5z" style="display:none"/></svg></button>
 <p class="sr-only">Three short examples. The heat won’t come on: Apollo has the tenant put new batteries in the thermostat, and it works. A pipe leaks under the sink: Apollo sends the landlord the details, the landlord picks a plumber, and Apollo checks the time with the tenant. A stove burner keeps dying: Apollo finds out it may be the socket, not the coil.</p>
 <div class="texts-body" aria-hidden="true">{chat}</div><div class="texts-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div></div></div></section>
-<section class="rule" id="how"><div class="in how"><h2 class="h2">See what happens when a tenant needs something.</h2>
+<section class="rule" id="how"><div class="in how"><h2 class="h2">Track and resolve everything with Apollo.</h2>
 <div class="stories"><div class="story-list" role="group" aria-label="Examples">{stories}</div>
 {dash}</div></div></section>
 <section class="rule"><div class="in yours"><h2 class="h2">The decisions stay yours.</h2><div class="points">{points}</div></div></section>
