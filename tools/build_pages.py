@@ -133,7 +133,7 @@ ROWS = [("Front door won’t latch", "Maple Court"), ("Kitchen power cuts out", 
 YOURS = [
     ("Nothing changes without your yes.", "Apollo shows you the change and who it will tell, then waits."),
     ("There’s no software to switch to.", "Your lease, your rent app and your plumber stay the same. Apollo works alongside them."),
-    ("It says when it doesn’t know.", "Apollo answers tenants from the details you give it. If the answer isn’t there, it says so and offers to ask you."),
+    ("You pick who does the work.", "Call a pro or fix it yourself. Apollo never hires anyone or spends your money on its own."),
 ]
 
 # The first conversation home.js plays, still, for anyone without motion or scripts. assets/home.js says where the texts come from.

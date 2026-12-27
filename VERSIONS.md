@@ -8,6 +8,7 @@ To publish a new version: set `VERSION` to today's date, run `python3 tools/buil
 
 - Home's "See what happens when a tenant needs something." now shows the landlord dashboard with Apollo AI in place of the three demo videos (Alex: "deploy when done"). Three moments: the request, what's likely wrong, and what to do next.
 - Its heading is now "Track and resolve everything with Apollo." (Alex).
+- Under "The decisions stay yours.", "You pick who does the work." replaces "It says when it doesn't know." (Alex asked for a different one).
 - The dashboard there is simplified so it can be read at that size, and its words are written for the page. The landlord's question there is in Apollo blue (Alex).
 - The link beside the headline says "See how it works" instead of "Watch an example", since there's no video to watch.
 
