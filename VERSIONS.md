@@ -4,6 +4,10 @@ Each version of the public site is named by its date (Pacific time), newest firs
 
 To publish a new version: set `VERSION` to today's date, run `python3 tools/build_pages.py`, add a section here, merge, then add the merge commit to its section.
 
+## 2026-12-30
+
+- Prices on Plans (Alex): Blue is $10 a unit for the first 4, then $5. Gold is the same, $30, then $16. The calculator adds them up.
+
 ## 2026-12-29
 
 - The contact address on every page is now support@apollohome.app (Alex). Mail to the old Gmail address still arrives.

@@ -1,8 +1,8 @@
 // Plans page: the plan picker shows one plan at a time, and the calculator adds up a month.
-// Prices are Alex's (filler prices from the 2026-12-20 design brief): $ for each of a landlord's first 4 units, then for units 5 to 20.
+// Prices are Alex's (2026-12-30): $ for each of a landlord's first 4 units, then for units 5 to 20.
 (() => {
   "use strict";
-  const PRICES = { blue: [20, 10], gold: [30, 16] };
+  const PRICES = { blue: [10, 5], gold: [30, 16] };
 
   const picks = [...document.querySelectorAll(".pick")];
   for (const b of picks) {
