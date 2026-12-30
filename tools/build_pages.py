@@ -19,7 +19,7 @@ THEME = ('<button class="round" id="theme" type="button" hidden>' + ICON.format(
 MARK = '<svg viewBox="0 0 64 64" width="20" height="20" aria-hidden="true"><path fill="var(--btn)" d="M25.5 8.5a7.5 7.5 0 0 1 13 0l22.3 41.2c2.7 5-.9 11-6.6 11H44.5a3 3 0 0 1-3-3V46.2a9.5 9.5 0 0 0-19 0V57.7a3 3 0 0 1-3 3H9.8c-5.7 0-9.3-6-6.6-11Z"/></svg>'
 PERSON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4.2 4.3-6 8-6s6.8 1.8 8 6"/></svg>'
 UP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'
-MAIL = "mailto:apollo.lane.support@gmail.com"
+MAIL = "mailto:support@apollohome.app"
 e = html.escape
 
 
@@ -38,7 +38,7 @@ def footer(up=""):
     return f"""<footer class="in foot"><a class="logo" aria-label="Apollo home" href="{up or "./"}">{LOGO}</a><div class="foot-cols">
 <div><a href="{up or "./"}#how">How it works</a><a href="{up}plans">Plans</a><a href="{up}docs/">Guide</a><a href="{up}join">Get started</a><a href="{up}support">Help &amp; contact</a><a href="{up}dashboard/">Log in</a></div>
 <div><a href="{up}privacy">Privacy Policy</a><a href="{up}terms">Terms &amp; Conditions</a><a href="{up}join#texting">Text messaging &amp; consent</a></div>
-<div class="who"><span>Apollo is run by Alex Lee</span><a href="{MAIL}">apollo.lane.support@gmail.com</a><span>Site version {VERSION}</span></div>
+<div class="who"><span>Apollo is run by Alex Lee</span><a href="{MAIL}">support@apollohome.app</a><span>Site version {VERSION}</span></div>
 </div></footer>"""
 
 
