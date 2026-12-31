@@ -6,7 +6,7 @@ To publish a new version: set `VERSION` to today's date, run `python3 tools/buil
 
 ## 2026-12-30
 
-- Terms, privacy page, guide and Home no longer say that nothing goes out without a YES: people agree in their own words, and Apollo may text about a repair by itself (Alex: "Publish them"). The guide's longer examples still show the older wording.
+- Terms, privacy page, guide and Home no longer say that nothing goes out without a YES: people agree in their own words, and Apollo may text about a repair by itself (#72, `341fc38`; Alex: "Publish them"). The guide's longer examples still show the older wording.
 - Prices on Plans (Alex): Blue is $10 a unit for the first 4, then $5. Gold is the same, $30, then $16. The calculator adds them up.
 
 ## 2026-12-29
