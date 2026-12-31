@@ -131,7 +131,7 @@ ROWS = [("Front door won’t latch", "Maple Court"), ("Kitchen power cuts out", 
 
 # You stay in charge: what a buyer worries about first, and the answer (2026-12-22 copy).
 YOURS = [
-    ("Nothing changes without your yes.", "Apollo shows you the change and who it will tell, then waits."),
+    ("You make the calls.", "Apollo passes your answers on, and asks you first about costs and anything you’re still deciding."),
     ("There’s no software to switch to.", "Your lease, your rent app and your plumber stay the same. Apollo works alongside them."),
     ("You pick who does the work.", "Call a pro or fix it yourself. Apollo never hires anyone or spends your money on its own."),
 ]
