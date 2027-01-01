@@ -34,11 +34,12 @@ def header(page="", up=""):
 </nav></header>"""
 
 
-def footer(up=""):
+def footer(up="", named=True):
+    """named: whether it says who runs Apollo. The privacy page doesn't; the Terms and every other page do (Alex, 2026-12-31)."""
     return f"""<footer class="in foot"><a class="logo" aria-label="Apollo home" href="{up or "./"}">{LOGO}</a><div class="foot-cols">
 <div><a href="{up or "./"}#how">How it works</a><a href="{up}plans">Plans</a><a href="{up}docs/">Guide</a><a href="{up}join">Get started</a><a href="{up}support">Help &amp; contact</a><a href="{up}dashboard/">Log in</a></div>
 <div><a href="{up}privacy">Privacy Policy</a><a href="{up}terms">Terms &amp; Conditions</a><a href="{up}join#texting">Text messaging &amp; consent</a></div>
-<div class="who"><span>Apollo is run by Alex Lee</span><a href="{MAIL}">support@apollohome.app</a><span>Site version {VERSION}</span></div>
+<div class="who">{"<span>Apollo is run by Alex Lee</span>" if named else ""}<a href="{MAIL}">support@apollohome.app</a><span>Site version {VERSION}</span></div>
 </div></footer>"""
 
 
@@ -65,7 +66,7 @@ def restyle(page, up, which):
     """Gives a page styled by site.css the shared header and footer, and the look (chrome.css). Its words stay as they are."""
     text = page.read_text()
     text = re.sub(r'<header class="(?:site-header wrap|in top)">.*?</header>', lambda m: header(which, up), text, count=1, flags=re.S)
-    text = re.sub(r'<footer class="(?:footer wrap|in foot)">.*?</footer>', lambda m: footer(up), text, count=1, flags=re.S)
+    text = re.sub(r'<footer class="(?:footer wrap|in foot)">.*?</footer>', lambda m: footer(up, page.name != "privacy.html"), text, count=1, flags=re.S)
     text = re.sub(r'(?:<script src="[^"]*theme\.js"></script>)?(?:<link rel="stylesheet" href="[^"]*">)+(?:<script src="[^"]*theme-button\.js[^"]*" defer></script>)?',
                   lambda m: styles("site", up), text, count=1)
     page.write_text(text)
