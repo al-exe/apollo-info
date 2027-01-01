@@ -6,7 +6,7 @@ To publish a new version: set `VERSION` to today's date, run `python3 tools/buil
 
 ## 2026-12-31
 
-- The privacy policy is rewritten (Alex: "Put it live"). It says "we", starts with a short version, and matches how Apollo works now: most messages are read by Claude, photos and phone numbers aren't sent, and what a repair professional may get once the landlord agrees. It no longer names who runs Apollo, in the text or the footer; the Terms and the other pages still do. Its date is at the end (Alex).
+- The privacy policy is rewritten, short and in plain words. It matches how Apollo works now: Claude reads messages and writes replies, photos and phone numbers aren't sent, and what a repair professional may get once the landlord agrees. What the sign-up page and the Terms already say about texting is left to them. It no longer names who runs Apollo, in the text or the footer; the Terms and the other pages still do. Its date is at the end.
 
 ## 2026-12-30
 
