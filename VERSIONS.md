@@ -4,6 +4,10 @@ Each version of the public site is named by its date (Pacific time), newest firs
 
 To publish a new version: set `VERSION` to today's date, run `python3 tools/build_pages.py`, add a section here, merge, then add the merge commit to its section.
 
+## 2026-12-31
+
+- The privacy policy is rewritten, short and in plain words. It matches how Apollo works now: Claude reads messages and writes replies, photos and phone numbers aren't sent, and what a repair professional may get once the landlord agrees. What the sign-up page and the Terms already say about texting is left to them. It no longer names who runs Apollo, in the text or the footer; the Terms and the other pages still do. Its date is at the end.
+
 ## 2026-12-30
 
 - Terms, privacy page, guide and Home no longer say that nothing goes out without a YES: people agree in their own words, and Apollo may text about a repair by itself (#72, `341fc38`; Alex: "Publish them"). The guide's longer examples still show the older wording.
