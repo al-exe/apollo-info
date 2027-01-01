@@ -104,12 +104,12 @@ def badges(code):
 
 PLANS = [
     dict(key="blue", name="Apollo Blue", short="$10 a unit", line="Apollo asks the questions. You handle the repair.", price="$10 a unit each month",
-         after="$5 for each unit after your first 4", cta=("Get started", "join"), intro="Apollo:", mine=2, status="",
+         after="$5 for each unit after your first 5", cta=("Get started", "join"), intro="Apollo:", mine=2, status="",
          does=["Answers tenants at any hour, from the details you give it", "Asks what you’d ask, and for a photo when it helps", "Suggests a safe fix to try first, when there is one",
                "Suggests your next step, based on your own notes", "Alerts you at once if someone could be in danger", "Passes your updates to the tenant, in your words",
                "Keeps every request and update in one place"]),
     dict(key="gold", name="Apollo Gold", short="$30 a unit", line="A person at Apollo calls the pros.", price="$30 a unit each month",
-         after="$16 for each unit after your first 4", cta=("Ask to join", "join"), intro="Everything in Blue, plus an Apollo operator who:", mine=5, status="Opening first to a small group",
+         after="$15 for each unit after your first 5", cta=("Ask to join", "join"), intro="Everything in Blue, plus an Apollo operator who:", mine=5, status="Opening first to a small group",
          does=["Takes over a request when you reply HANDLE", "Works out what’s needed, and gets prices and times", "Sends you the options, with costs and our pick",
                "Sets the visit with your tenant and the pro", "Follows up until it’s fixed", "Never books or spends without your OK", "Gives the request back when you reply TAKE BACK"]),
     dict(key="black", name="Apollo Black", short="Coming soon", line="Apollo handles the whole repair.", price="Coming soon", after="",
@@ -236,7 +236,7 @@ def plans():
 <div class="picker"><div class="picks" role="group" aria-label="Plans">{picks}</div>{panels}</div></section>
 <section class="rule"><div class="in sec calc"><div class="calc-in"><h2 class="h2s">What would it cost you?</h2><div><label for="units">Units you look after</label>
 <div class="stepper"><button type="button" id="less" aria-label="One fewer unit">−</button><input id="units" type="number" min="1" max="99" value="6" inputmode="numeric"><button type="button" id="more" aria-label="One more unit">+</button></div></div></div>
-<div class="calc-out" aria-live="polite"><div><b>Apollo Blue</b><span class="sum" id="sum-blue">$50</span><small class="per">a month</small></div><div><b>Apollo Gold</b><span class="sum" id="sum-gold">$152</span><small class="per">a month</small></div><div class="later"><b>Apollo Black</b><span class="sum">Coming soon</span></div></div></div></section>
+<div class="calc-out" aria-live="polite"><div><b>Apollo Blue</b><span class="sum" id="sum-blue">$55</span><small class="per">a month</small></div><div><b>Apollo Gold</b><span class="sum" id="sum-gold">$165</span><small class="per">a month</small></div><div class="later"><b>Apollo Black</b><span class="sum">Coming soon</span></div></div></div></section>
 <section class="rule"><div class="in sec"><h2 class="h2s">Who handles what.</h2><div class="table-wrap"><table class="t">
 <thead><tr><th scope="col" style="width:31%">Step</th><th scope="col" style="width:21%">Blue</th><th scope="col" style="width:23%">Gold</th><th scope="col" style="width:25%">Black, coming soon</th></tr></thead><tbody>{trs}</tbody></table></div></div></section>
 <section class="rule"><div class="in sec"><div class="repair-head"><h2 class="h2s">One repair, handed over.</h2><p>A dishwasher took one landlord 16 calls and chores. With Gold, it should take 4 short replies.</p></div>

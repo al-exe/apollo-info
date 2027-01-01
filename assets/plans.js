@@ -1,8 +1,8 @@
 // Plans page: the plan picker shows one plan at a time, and the calculator adds up a month.
-// Prices are Alex's (2026-12-30): $ for each of a landlord's first 4 units, then for units 5 to 20.
+// Prices are Alex's (2026-12-31): $ for each of a landlord's first 5 units, then for units 6 to 20.
 (() => {
   "use strict";
-  const PRICES = { blue: [10, 5], gold: [30, 16] };
+  const PRICES = { blue: [10, 5], gold: [30, 15] };
 
   const picks = [...document.querySelectorAll(".pick")];
   for (const b of picks) {
@@ -23,7 +23,7 @@
       const sum = document.getElementById("sum-" + key);
       const per = sum.nextElementSibling;
       if (units > 20) { sum.textContent = "Talk to us"; per.textContent = "Over 20 units"; }
-      else { sum.textContent = "$" + (Math.min(units, 4) * first + Math.max(units - 4, 0) * after); per.textContent = "a month"; }
+      else { sum.textContent = "$" + (Math.min(units, 5) * first + Math.max(units - 5, 0) * after); per.textContent = "a month"; }
     }
   };
   const set = (n) => { input.value = Math.max(1, Math.min(99, n)); show(); };
