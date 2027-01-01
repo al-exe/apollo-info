@@ -7,7 +7,7 @@ To publish a new version: set `VERSION` to today's date, run `python3 tools/buil
 ## 2026-12-31
 
 - The privacy policy is rewritten, short and in plain words. It matches how Apollo works now: Claude reads messages and writes replies, photos and phone numbers aren't sent, and what a repair professional may get once the landlord agrees. What the sign-up page and the Terms already say about texting is left to them. It no longer names who runs Apollo, in the text or the footer; the Terms and the other pages still do. Its date is at the end. (#74, `536bb08`)
-- Prices on Plans change after the first 5 units, not 4, and Gold is $15 after that, not $16 (Alex). The calculator adds them up the same way.
+- Prices on Plans change after the first 5 units, not 4, and Gold is $15 after that, not $16 (Alex). The calculator adds them up the same way. (#76, `fa82c60`)
 
 ## 2026-12-30
 
